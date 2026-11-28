@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="mr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10251f">
+  <meta name="description" content="Nanded district local services marketplace — find and book trusted local service providers.">
+  <title>Nanded Help | स्थानिक सेवा, एका ठिकाणी</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2310251f'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='%23b9e5a5' font-family='Arial' font-weight='bold'%3EN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="demo-strip"><span class="pulse"></span> DEMO VERSION · सध्या booking फक्त या browser मध्ये save होते</div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Nanded Help Home"><span class="brand-mark">N</span><span>NANDED<span class="brand-light">HELP</span><small>LOCAL SERVICES. ONE PLACE.</small></span></a>
+    <nav><a href="#services">सेवा</a><a href="#how">कसे काम करते?</a><a href="#provider">सेवा द्या</a></nav>
+    <button class="btn btn-dark" id="joinTop">Provider बना <span>↗</span></button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> MADE FOR NANDED DISTRICT</div>
+        <h1>तुमच्या प्रत्येक<br>कामासाठी <em>मदतीचा</em><br>एकच पत्ता.</h1>
+        <p>घर दुरुस्तीपासून वाहन सर्व्हिसपर्यंत — Nanded जिल्ह्यातील स्थानिक सेवा शोधा आणि booking request पाठवा.</p>
+        <div class="search-panel">
+          <label class="search-field"><span>⌕</span><input id="searchInput" type="search" placeholder="कोणती सेवा हवी आहे? उदा. Plumber"></label>
+          <label class="location-field"><span>⌖</span><select id="locationFilter"><option value="">संपूर्ण Nanded जिल्हा</option><option>Nanded</option><option>Degloor</option><option>Mukhed</option><option>Kinwat</option><option>Loha</option></select></label>
+          <button class="btn btn-accent" id="searchBtn">शोधा <span>→</span></button>
+        </div>
+        <div class="trust-row"><span>●</span> स्थानिक सेवा शोधा <b>·</b> Booking request पाठवा <b>·</b> Provider ला थेट संपर्काची विनंती</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="art-card art-main"><div class="art-icon">⌂</div><div class="art-label">YOUR LOCAL<br><strong>HELP DESK</strong></div><div class="art-line"></div><div class="art-bottom">NANDED · MH</div></div>
+        <div class="float-card float-top"><span class="float-icon">⚡</span><div><b>Quick help</b><small>Everyday services</small></div></div>
+        <div class="float-card float-bottom"><span class="float-icon green">✓</span><div><b>Local first</b><small>District-wide vision</small></div></div>
+        <div class="art-number">01<span> / 04</span></div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div><b>01</b><span>Local discovery</span></div><div><b>02</b><span>Easy booking request</span></div><div><b>03</b><span>Provider network</span></div><div class="stats-note">NANDED DISTRICT<br><strong>BUILT FOR THE COMMUNITY.</strong></div>
+    </section>
+
+    <section class="section" id="services">
+      <div class="section-head"><div><div class="eyebrow">FIND THE RIGHT HELP</div><h2>आज कोणती सेवा हवी आहे?</h2><p>तुमच्या गरजेनुसार category निवडा.</p></div><span class="section-index">01 — SERVICES</span></div>
+      <div class="category-grid" id="categoryGrid">
+        <button class="category active" data-category=""><span class="cat-symbol">▦</span><b>सर्व सेवा</b><small>All services</small></button>
+        <button class="category" data-category="Home Repair"><span class="cat-symbol">⌂</span><b>घर दुरुस्ती</b><small>Home repair</small></button>
+        <button class="category" data-category="Vehicle"><span class="cat-symbol">↗</span><b>वाहन सेवा</b><small>Vehicle care</small></button>
+        <button class="category" data-category="Cleaning"><span class="cat-symbol">✧</span><b>स्वच्छता</b><small>Cleaning</small></button>
+        <button class="category" data-category="Electronics"><span class="cat-symbol">⌁</span><b>इलेक्ट्रॉनिक्स</b><small>AC · RO · appliances</small></button>
+        <button class="category" data-category="Beauty"><span class="cat-symbol">✳</span><b>ब्युटी & केअर</b><small>Personal care</small></button>
+        <button class="category" data-category="Events"><span class="cat-symbol">◇</span><b>इव्हेंट्स</b><small>Events & occasions</small></button>
+        <button class="category" data-category="Professional"><span class="cat-symbol">▤</span><b>प्रोफेशनल</b><small>Business services</small></button>
+      </div>
+    </section>
+
+    <section class="section providers-section">
+      <div class="section-head"><div><div class="eyebrow">DISCOVER LOCAL</div><h2>सेवा शोधा</h2><p>खालील नोंदी या UI preview साठी sample आहेत. Verified providers अजून onboard झालेले नाहीत.</p></div><span class="section-index">02 — DIRECTORY</span></div>
+      <div class="filter-row"><div class="filter-status" id="resultCount">Sample service cards</div><button class="text-btn" id="clearFilters">Filters clear ↗</button></div>
+      <div class="provider-grid" id="providerGrid"></div>
+      <div class="empty-state hidden" id="emptyState">या filter साठी सेवा सापडली नाही. दुसरी category किंवा location निवडा.</div>
+    </section>
+
+    <section class="how-section" id="how"><div class="how-left"><div class="eyebrow">SIMPLE BY DESIGN</div><h2>मदत मिळवणं<br><em>आता सोपं.</em></h2><p>तुमची गरज सांगा. योग्य provider निवडा. Booking request पाठवा.</p></div><div class="steps"><div class="step"><span>01</span><div><b>सेवा निवडा</b><p>तुम्हाला हवी असलेली service आणि location निवडा.</p></div></div><div class="step"><span>02</span><div><b>Request पाठवा</b><p>कामाची माहिती, तारीख आणि संपर्क तपशील भरा.</p></div></div><div class="step"><span>03</span><div><b>Provider response</b><p>Provider request स्वीकारल्यानंतरच booking confirmed होईल.</p></div></div></div></section>
+
+    <section class="provider-cta" id="provider"><div><div class="eyebrow">GROW WITH NANDED HELP</div><h2>तुम्ही service provider आहात?</h2><p>तुमची सेवा Nanded जिल्ह्यातील अधिक लोकांपर्यंत पोहोचवा. Registration करा — public listing पूर्वी approval आवश्यक आहे.</p></div><button class="btn btn-light" id="joinCta">Provider Registration <span>↗</span></button></section>
+  </main>
+  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">N</span><span>NANDED<span class="brand-light">HELP</span><small>LOCAL SERVICES. ONE PLACE.</small></span></a><span>© 2026 Nanded Help · Prototype</span><a href="#services">Explore services ↑</a></footer>
+
+  <dialog id="bookingDialog" class="modal"><form id="bookingForm"><button type="button" class="modal-close" data-close>×</button><div class="eyebrow">BOOK A LOCAL SERVICE</div><h2>Booking request</h2><p class="modal-sub" id="bookingServiceName">Service</p><input type="hidden" id="bookingProviderId"><label>तुमचे नाव<input required name="name" placeholder="पूर्ण नाव"></label><label>मोबाईल नंबर<input required name="phone" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10 digit mobile number"></label><label>Location<select required name="location"><option value="">Location निवडा</option><option>Nanded</option><option>Degloor</option><option>Mukhed</option><option>Kinwat</option><option>Loha</option><option>Other Nanded district</option></select></label><label>कामाची माहिती<textarea required name="details" rows="3" placeholder="तुम्हाला कोणती मदत हवी आहे?"></textarea></label><label>Preferred date<input required name="date" type="date" id="bookingDate"></label><button class="btn btn-accent full" type="submit">Request पाठवा →</button><small class="form-note">Demo: माहिती फक्त या browser मध्ये save होईल. प्रत्यक्ष provider ला पाठवली जाणार नाही.</small></form></dialog>
+
+  <dialog id="providerDialog" class="modal"><form id="providerForm"><button type="button" class="modal-close" data-close>×</button><div class="eyebrow">JOIN OUR NETWORK</div><h2>Provider Registration</h2><p class="modal-sub">नोंदणी करा. Admin approval नंतरच public listing सुरू होईल.</p><label>Business / Provider name<input required name="business" placeholder="तुमचे नाव किंवा व्यवसाय"></label><label>मोबाईल नंबर<input required name="phone" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10 digit mobile number"></label><label>Service category<select required name="category"><option value="">Category निवडा</option><option>Home Repair</option><option>Vehicle</option><option>Cleaning</option><option>Electronics</option><option>Beauty</option><option>Events</option><option>Professional</option><option>Daily Needs</option></select></label><label>Location<select required name="location"><option value="">Location निवडा</option><option>Nanded</option><option>Degloor</option><option>Mukhed</option><option>Kinwat</option><option>Loha</option><option>Other Nanded district</option></select></label><label>तुमची सेवा<input required name="service" placeholder="उदा. Electrician, AC repair"></label><button class="btn btn-accent full" type="submit">Registration submit करा →</button><small class="form-note">Demo: registration या browser मध्ये pending म्हणून save होईल. ही live application नाही.</small></form></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
