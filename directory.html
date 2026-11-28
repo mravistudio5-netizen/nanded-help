@@ -4,6 +4,34 @@
 <script>
 let records=[];const $=s=>document.querySelector(s);function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){let q=$("#q").value.toLowerCase(),c=$("#cat").value,s=$("#status").value;let rows=records.filter(x=>(!c||x.category===c)&&(!s||x.status===s)&&(!q||[x.name,x.category,x.locality,x.address,x.phone].join(" ").toLowerCase().includes(q)));$("#count").textContent=rows.length+" listings shown · Initial public-source sample";$("#grid").innerHTML=rows.map(x=>'<article class="card"><span class="tag">'+esc(x.status.toUpperCase())+'</span><h3>'+esc(x.name)+'</h3><div class="category">'+esc(x.category)+' · '+esc(x.kind)+'</div><div class="address">⌖ '+esc(x.address)+'</div><div class="meta">'+(x.phone?'☎ '+esc(x.phone)+'<br>':'')+(x.rating!==null?'★ '+x.rating+' / 5 · '+x.reviews+' source reviews<br>':'')+'Source: '+esc(x.source)+'</div><div class="verify">● '+esc(x.verification)+'</div><div class="actions"><a target="_blank" rel="noopener" href="'+esc(x.sourceUrl)+'">View source ↗</a>'+(x.phone?'<a href="tel:'+esc(x.phone.replace(/[^+0-9]/g,""))+'">Call ↗</a>':'')+'</div></article>').join("");$("#empty").hidden=rows.length>0}
-fetch("./businesses.json").then(r=>r.json()).then(d=>{records=d.businesses;[...new Set(records.map(x=>x.category))].sort().forEach(x=>{let o=document.createElement("option");o.value=x;o.textContent=x;$("#cat").append(o)});render()}).catch(()=>{$("#count").textContent="Directory data load होऊ शकला नाही."});
+async function loadDirectory(){
+  try {
+    const api = await fetch("./api/businesses");
+    if (api.ok) {
+      const payload = await api.json();
+      if (Array.isArray(payload.businesses) && payload.businesses.length) {
+        records = payload.businesses.map(x => ({
+          ...x,
+          category: x.category || x.category_id || "Other",
+          locality: [x.locality, x.taluka].filter(Boolean).join(" · "),
+          kind: x.business_type || "Business",
+          status: x.verification_status || "Source Listed",
+          verification: x.verification_status === "owner_verified" ? "Owner verified" : "Owner verification pending",
+          source: x.source_name || "Nanded.Help directory",
+          sourceUrl: x.source_url || x.google_maps_url || "#"
+        }));
+      }
+    }
+  } catch (_) { /* static public-source fallback below */ }
+  if (!records.length) {
+    const fallback = await fetch("./businesses.json");
+    if (!fallback.ok) throw new Error("Directory data unavailable");
+    const data = await fallback.json();
+    records = data.businesses || [];
+  }
+  [...new Set(records.map(x=>x.category))].sort().forEach(x=>{let o=document.createElement("option");o.value=x;o.textContent=x;$("#cat").append(o)});
+  render();
+}
+loadDirectory().catch(()=>{$("#count").textContent="Directory data load होऊ शकला नाही."});
 ["#q","#cat","#status"].forEach(s=>$(s).addEventListener(s==="#q"?"input":"change",render));$("#clear").onclick=()=>{$("#q").value=$("#cat").value=$("#status").value="";render()};
 </script></body></html>
