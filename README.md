@@ -13,6 +13,37 @@ This repository contains a static prototype and an initial Cloudflare Pages Func
 
 **Important:** Customer bookings, provider claims/registration, admin actions, payments, and subscription flows are not yet production-ready. Do not accept live customer data or payments until those systems are implemented and security-tested.
 
+## Fix for the current Cloudflare build log
+
+The log line `Executing user deploy command: npx wrangler deploy` indicates a Workers Builds deploy-command field is being executed. The subsequent `Missing entry-point to Worker script or to assets directory` is caused by using the Worker deploy command for a Pages site.
+
+Choose exactly one deployment mode:
+
+### Option A — Recommended: Cloudflare Pages Git integration
+- Create/connect the project under **Workers & Pages → Create application → Pages → Connect to Git**.
+- Select repository `mravistudio5-netizen/nanded-help`, production branch `main`, framework preset `None`.
+- Build command: leave blank.
+- Build output directory: `.` (repository root).
+- Root directory: repository root/default.
+- Do not configure a Workers Builds deploy command. Pages Git integration deploys automatically after pushes.
+
+### Option B — If you are intentionally keeping this under Workers Builds
+In the project's **Builds → Build configuration**, replace the Deploy command `npx wrangler deploy` with:
+
+```bash
+npx wrangler pages deploy . --project-name=nanded-help
+```
+
+Keep the Pages project name exactly as the existing Pages project name. This path requires a Pages project named `nanded-help` to already exist and the build environment to have Cloudflare credentials. If you see a D1 config error because `wrangler.toml` still contains the placeholder ID, configure the real D1 database ID and binding before deploying.
+
+Do not use `npx wrangler deploy` for this static Pages project. It attempts to deploy a Worker script.
+
+Official Cloudflare docs:
+- https://developers.cloudflare.com/pages/configuration/git-integration/
+- https://developers.cloudflare.com/pages/configuration/build-configuration/
+- https://developers.cloudflare.com/pages/get-started/direct-upload/
+- https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
+
 ## Cloudflare Pages — correct Git integration settings
 
 The build log showed that Cloudflare ran `npx wrangler deploy`. This is the wrong command for a Cloudflare Pages project. It asks Wrangler to deploy a Worker script and results in **Missing entry-point to Worker script or to assets directory**.
