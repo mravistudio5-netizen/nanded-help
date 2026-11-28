@@ -22,19 +22,21 @@ const adminAuthorized = async (request, env) => {
 const statuses = ["source_listed","official_directory_listed","contact_checked","owner_verified","rejected","closed"];
 const bookingStatuses = ["new","contacted","accepted","rejected","completed","cancelled"];
 const claimStatuses = ["pending","approved","rejected"];
+const registrationStatuses = ["pending","approved","rejected"];
 const adminRoute = async (request, env, url) => {
   if (!env.DB) return json({ error: "Database unavailable." }, 503);
   if (!await adminAuthorized(request, env)) return json({ error: "Unauthorized." }, 401);
   const method = request.method;
   const path = url.pathname;
   if (method === "GET" && path === "/api/admin/summary") {
-    const [businesses, pending, claims, bookings] = await Promise.all([
+    const [businesses, pending, claims, bookings, registrations] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) AS count FROM businesses").first(),
       env.DB.prepare("SELECT COUNT(*) AS count FROM businesses WHERE verification_status IN ('source_listed','official_directory_listed') AND active=1").first(),
       env.DB.prepare("SELECT COUNT(*) AS count FROM provider_claims WHERE status='pending'").first(),
-      env.DB.prepare("SELECT COUNT(*) AS count FROM booking_requests WHERE status='new'").first()
+      env.DB.prepare("SELECT COUNT(*) AS count FROM booking_requests WHERE status='new'").first(),
+      env.DB.prepare("SELECT COUNT(*) AS count FROM business_registration_requests WHERE status='pending'").first()
     ]);
-    return json({ businesses: businesses.count, pending_review: pending.count, pending_claims: claims.count, new_bookings: bookings.count });
+    return json({ businesses: businesses.count, pending_review: pending.count, pending_claims: claims.count, new_bookings: bookings.count, pending_registrations: registrations.count });
   }
   if (method === "GET" && path === "/api/admin/businesses") {
     const status = url.searchParams.get("status") || "";
@@ -54,6 +56,31 @@ const adminRoute = async (request, env, url) => {
     if (!result.meta?.changes) return json({ error: "Business not found." }, 404);
     await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"business_status_changed","business",id,body.note || body.verification_status).run();
     return json({ ok: true, id, verification_status: body.verification_status, active });
+  }
+
+  if (method === "GET" && path === "/api/admin/registrations") {
+    const rows = await env.DB.prepare("SELECT * FROM business_registration_requests ORDER BY created_at DESC LIMIT 200").all();
+    return json({ registrations: rows.results || [] });
+  }
+  const registrationMatch = path.match(/^\/api\/admin\/registrations\/([^/]+)$/);
+  if (method === "PATCH" && registrationMatch) {
+    const body = await readBody(request);
+    if (!body || !registrationStatuses.includes(body.status)) return json({ error: "Invalid registration status." }, 400);
+    const id = decodeURIComponent(registrationMatch[1]);
+    const row = await env.DB.prepare("SELECT * FROM business_registration_requests WHERE id=?").bind(id).first();
+    if (!row) return json({ error: "Registration not found." }, 404);
+    if (row.status !== "pending") return json({ error: "Already reviewed." }, 409);
+    if (body.status === "approved") {
+      const businessId = crypto.randomUUID();
+      const slug = row.business_name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)+"-"+businessId.slice(0,8);
+      await env.DB.prepare("INSERT INTO businesses (id,name,slug,category_id,subcategory,business_type,description,phone,whatsapp,website,address,locality,taluka_id,source_name,verification_status,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Nanded.Help registration','owner_verified',1)")
+        .bind(businessId,row.business_name,slug,row.category_id,row.service_name||null,row.business_type||"business",row.description||null,row.phone,row.whatsapp||null,row.website||null,row.address,row.locality||null,row.taluka_id||null).run();
+      await env.DB.prepare("UPDATE business_registration_requests SET status='approved', reviewed_at=CURRENT_TIMESTAMP, created_business_id=? WHERE id=?").bind(businessId,id).run();
+      await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"registration_approved","business",businessId,id).run();
+      return json({ok:true,id,status:"approved",business_id:businessId});
+    }
+    await env.DB.prepare("UPDATE business_registration_requests SET status='rejected', reviewed_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
+    return json({ok:true,id,status:"rejected"});
   }
   if (method === "GET" && path === "/api/admin/claims") {
     const rows = await env.DB.prepare("SELECT pc.*, b.name AS business_name FROM provider_claims pc LEFT JOIN businesses b ON b.id=pc.business_id ORDER BY pc.created_at DESC LIMIT 200").all();
@@ -101,6 +128,33 @@ export default {
       } catch {
         return json({ ok: false, database: "connection_failed" }, 503);
       }
+    }
+
+    if (url.pathname === "/api/business-registrations" && request.method === "POST") {
+      if (!env.DB) return json({error:"Database unavailable."},503);
+      const b=await readBody(request), clean=v=>String(v||"").trim().slice(0,500);
+      if (!b || !["business_name","category_id","phone","address","taluka_id"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा."},400);
+      const phone=clean(b.phone).replace(/[\s()-]/g,"");
+      if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
+      try {
+        const id=crypto.randomUUID();
+        await env.DB.prepare("INSERT INTO business_registration_requests (id,business_name,category_id,business_type,service_name,phone,whatsapp,website,address,locality,taluka_id,description,owner_name,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')")
+          .bind(id,clean(b.business_name),clean(b.category_id),b.business_type==="service"?"service":"business",clean(b.service_name),phone,clean(b.whatsapp),clean(b.website),clean(b.address),clean(b.locality),clean(b.taluka_id),clean(b.description),clean(b.owner_name)).run();
+        return json({ok:true,id},201);
+      } catch { return json({error:"नोंदणी जतन झाली नाही. Category आणि Taluka तपासा."},400); }
+    }
+    if (url.pathname === "/api/bookings" && request.method === "POST") {
+      if (!env.DB) return json({error:"Database unavailable."},503);
+      const b=await readBody(request);
+      if (!b || !["business_id","customer_name","customer_phone","service_requested"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा."},400);
+      const phone=b.customer_phone.trim().replace(/[\s()-]/g,"");
+      if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
+      const found=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND active=1 AND verification_status NOT IN ('rejected','closed')").bind(b.business_id).first();
+      if (!found) return json({error:"Provider उपलब्ध नाही."},404);
+      const id=crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO booking_requests (id,business_id,customer_name,customer_phone,service_requested,details,service_address,preferred_date) VALUES (?,?,?,?,?,?,?,?)")
+        .bind(id,b.business_id,b.customer_name.trim().slice(0,120),phone,b.service_requested.trim().slice(0,160),String(b.details||"").trim().slice(0,1000),String(b.service_address||"").trim().slice(0,500),String(b.preferred_date||"").slice(0,10)||null).run();
+      return json({ok:true,id},201);
     }
     if (url.pathname === "/api/businesses") {
       if (!env.DB) return json({ error: "Database is not configured." }, 503);
