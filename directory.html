@@ -15,8 +15,8 @@ async function loadDirectory(){
           category: x.category || x.category_id || "Other",
           locality: [x.locality, x.taluka].filter(Boolean).join(" · "),
           kind: x.business_type || "Business",
-          status: x.verification_status || "Source Listed",
-          verification: x.verification_status === "owner_verified" ? "Owner verified" : "Owner verification pending",
+          status: ({source_listed:"Source Listed",official_directory_listed:"Official Directory Listed",contact_checked:"Contact Checked",owner_verified:"Owner Verified",rejected:"Rejected",closed:"Closed"})[x.verification_status] || "Source Listed",
+          verification: x.verification_status === "owner_verified" ? "Owner verified" : x.verification_status === "contact_checked" ? "Contact checked" : "Owner verification pending",
           source: x.source_name || "Nanded.Help directory",
           sourceUrl: x.source_url || x.google_maps_url || "#"
         }));
