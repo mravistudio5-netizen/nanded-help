@@ -1,0 +1,2 @@
+id,name,category_id,subcategory,business_type,description,phone,whatsapp,email,website,address,locality,village,taluka_id,pincode,latitude,longitude,google_maps_url,source_name,source_url,source_checked_at,verification_status,active
+,,,,business,,,,,,,,,,,,,,,,source_listed,1
