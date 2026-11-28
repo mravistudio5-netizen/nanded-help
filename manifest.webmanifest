@@ -1,0 +1,12 @@
+{
+  "name": "Nanded Help",
+  "short_name": "Nanded Help",
+  "description": "Nanded district local services marketplace",
+  "lang": "mr-IN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f2",
+  "theme_color": "#10251f",
+  "icons": []
+}
