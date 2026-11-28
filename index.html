@@ -57,7 +57,7 @@ $("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");i
 ["#q","#filterQ","#filterCat","#filterTaluka","#taluka"].forEach(s=>$(s).addEventListener("input",render));
 $("#search").onclick=()=>{render();$("#listings").scrollIntoView({behavior:"smooth"})};
 document.addEventListener("click",e=>{const s=e.target.closest("[data-source]");if(s){$("#toast").textContent="Source: "+s.dataset.source;$("#toast").classList.add("show");setTimeout(()=>$("#toast").classList.remove("show"),3000)}});
-function claim(){alert("Business owner registration workflow लवकरच सुरू होईल. सध्या listing owner-verified नाही.")}$("#listBusiness").onclick=claim;$("#claim").onclick=claim;
+function claim(){location.href="./register.html"}const listBusiness=$("#listBusiness");if(listBusiness)listBusiness.onclick=claim;const claimButton=$("#claim");if(claimButton)claimButton.onclick=claim;
 loadBusinesses();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script></body></html>
