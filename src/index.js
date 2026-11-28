@@ -59,7 +59,7 @@ const adminRoute = async (request, env, url) => {
   }
 
   if (method === "GET" && path === "/api/admin/registrations") {
-    const rows = await env.DB.prepare("SELECT * FROM business_registration_requests ORDER BY created_at DESC LIMIT 200").all();
+    const rows = await env.DB.prepare("SELECT * FROM business_registration_requests WHERE status = 'pending' ORDER BY created_at DESC LIMIT 200").all();
     return json({ registrations: rows.results || [] });
   }
   const registrationMatch = path.match(/^\/api\/admin\/registrations\/([^/]+)$/);
