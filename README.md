@@ -4,87 +4,66 @@ Marathi-first business discovery and local services directory for Nanded distric
 
 ## Current repository status
 
-This repository contains an existing static prototype plus the initial Cloudflare Pages Functions + D1 backend foundation.
+This repository contains a static prototype and an initial Cloudflare Pages Functions + D1 backend foundation.
 
 - Public directory API: `GET /api/businesses`
 - Health endpoint: `GET /api/health`
 - D1 schema: `migrations/`
-- Existing public pages: `index.html` and `directory.html`
+- Static pages: `index.html` and `directory.html`
 
-**Important:** The live customer-facing booking and provider-registration flows are not yet connected to this backend. Do not treat the app as a production marketplace until the deployment and security checklist below is completed.
+**Important:** Customer bookings, provider claims/registration, admin actions, payments, and subscription flows are not yet production-ready. Do not accept live customer data or payments until those systems are implemented and security-tested.
 
-## Architecture
+## Cloudflare Pages — correct Git integration settings
 
-- **GitHub:** source control and deployment source.
-- **Cloudflare Pages:** static website and Pages Functions API.
-- **Cloudflare D1:** authoritative database for businesses, categories, talukas, claims, bookings and audit records.
-- **Google Sheets:** optional offline data preparation/editing. Import/export CSV; do not use a publicly shared Sheet as the live database.
-- **PWA:** existing manifest/service worker; cache strategy still needs production hardening.
+The build log showed that Cloudflare ran `npx wrangler deploy`. This is the wrong command for a Cloudflare Pages project. It asks Wrangler to deploy a Worker script and results in **Missing entry-point to Worker script or to assets directory**.
 
-D1 is the source of truth. Google Sheets should only be used to prepare/import public business directory data. Never put customer phone numbers, booking details, admin tokens, API keys or private provider documents in a public Sheet.
+For a Pages project connected to GitHub:
 
-## Cloudflare setup
+1. Open **Cloudflare Dashboard → Workers & Pages → nanded-help → Settings → Builds & deployments**.
+2. Set production branch `main`, framework preset `None`, build command blank (or `exit 0` if required), build output directory `.` and root directory `/` (repository root).
+3. Remove `npx wrangler deploy` from any custom build/deploy command field. Pages Git integration automatically deploys pushes to the connected branch.
+4. Open **Deployments** and retry the latest production deployment, or push a new commit to `main`.
 
-1. In Cloudflare Dashboard, open **Workers & Pages → Create → Pages → Connect to Git**.
-2. Select `mravistudio5-netizen/nanded-help`, branch `main`, framework preset **None**.
-3. Set **Build command** to empty (or `exit 0`) and **Build output directory** to `.` (repository root).
-4. **Do not set the build/deploy command to `npx wrangler deploy`.** That command deploys a Worker script, not a Pages site, and causes the “Missing entry-point to Worker script or to assets directory” error. With Git integration, Cloudflare Pages builds and deploys the connected branch automatically.
-5. If Cloudflare is showing a field labelled **Deploy command**, clear it for this Git-integrated Pages project. Do not use Worker deploy commands here.
-6. Trigger a new deployment from **Workers & Pages → your Pages project → Deployments → Retry deployment**, or make a new commit to `main`.
-7. Create a D1 database named `nanded-help-db`.
-8. Replace the placeholder database ID in `wrangler.toml` with the actual D1 database ID. Keep the binding name exactly `DB`.
-9. Apply migrations from the project root:
-   ```bash
-   npx wrangler d1 migrations apply nanded-help-db --remote
-   ```
-10. In the Pages project, open **Settings → Functions → D1 database bindings → Add binding**. Set Variable name to `DB` and choose `nanded-help-db`. Save and redeploy. Cloudflare documents this as a dashboard-supported binding configuration.
-11. Deploy, then test:
-   - `/api/health` should return `{"ok":true,"service":"nanded-help-api","database":"connected"}`
-   - `/api/businesses` should return a JSON object with a `businesses` array.
+Official references:
+- https://developers.cloudflare.com/pages/configuration/git-integration/
+- https://developers.cloudflare.com/pages/functions/wrangler-configuration/
 
-The repository still contains a placeholder D1 database ID until the actual Cloudflare database ID is supplied. The API will return a configuration error until a real D1 database and binding are configured. If you create D1 only through the dashboard, bind it to Pages as described above; do not expect the placeholder ID to work.
+## Cloudflare D1 setup
 
-## Local development
+The repository's `wrangler.toml` still contains a placeholder D1 database ID. It must be replaced with the real ID before running remote migrations using this Wrangler configuration.
 
-```bash
-npm install --save-dev wrangler
-npx wrangler pages dev .
-``
+1. Create D1 database `nanded-help-db` in Cloudflare.
+2. Copy its Database ID and replace `REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID` in `wrangler.toml`.
+3. In the Pages project open **Settings → Bindings → Add → D1 database**.
+4. Set the variable name to exactly `DB`, choose the `nanded-help-db` database, save and redeploy.
+5. Apply migrations with `npx wrangler d1 migrations apply nanded-help-db --remote`.
+
+Do not run `npx wrangler deploy` for this Pages project.
+
+Test after binding/migrations:
+- `/api/health` should return `{"ok":true,"service":"nanded-help-api","database":"connected"}`.
+- `/api/businesses` should return a JSON object containing a `businesses` array.
 
 ## Google Sheets workflow
 
-Google Drive / Google Sheets connection is not currently available to this project from the connected ChatGPT tools. Use the CSV template in `data/business-import-template.csv`:
+Google Sheets is optional for preparing/importing public business data. Use `data/business-import-template.csv`: import it into Google Sheets, edit public business rows while retaining source name, source URL, source checked date and verification status, then download as CSV. Import only through a secured admin importer or validated migration process once implemented.
 
-1. Upload/import the CSV into Google Sheets.
-2. Edit public business listing rows and retain source URL, source name, source checked date and verification status.
-3. Download as CSV.
-4. Validate and import through a future secured admin import screen / controlled migration process.
+Do not put customer booking details, passwords, admin tokens, API keys or private provider documents in a public Sheet.
 
-Do not publish a Sheet containing personal or private data. Public listings must be checked against their source and must not be labelled owner-verified without the owner's explicit confirmation.
+## Verification states
 
-## Data and trust rules
+- `source_listed`: online public listing found; not owner verified.
+- `official_directory_listed`: found in an official institution/government directory; not necessarily contact checked.
+- `contact_checked`: contact information tested; record date and method.
+- `owner_verified`: owner or authorized representative confirmed control of the listing.
+- `rejected` / `closed`: not shown in public directory.
 
-- `source_listed`: public online listing found; not owner verified.
-- `official_directory_listed`: listed in an official government/institutional directory; not necessarily currently contact-checked.
-- `contact_checked`: phone/contact was tested by the Nanded.Help team; record the date.
-- `owner_verified`: owner/authorized representative confirmed control of the listing.
-- `rejected` / `closed`: do not show in public search.
-
-Do not fabricate businesses, phone numbers, ratings, addresses, or availability. Preserve source attribution and last-checked dates.
+Never fabricate businesses, phone numbers, addresses, ratings or availability. Keep source attribution and last-checked date.
 
 ## Production blockers
 
-Before accepting real bookings or provider claims, implement:
-- Customer/provider authentication and role-based access control.
-- Server-side booking and provider-claim endpoints with validation, abuse protection and audit logging.
-- Admin dashboard and secure admin session (never expose admin secrets in frontend code).
-- Consent, privacy policy, terms, data retention/deletion and grievance contact.
-- Provider identity/ownership verification process.
-- Booking notifications and cancellation/dispute process.
-- Payment gateway, commission ledger and subscription billing only after legal, tax and operational review.
-- Backups, monitoring, error logging, rate limiting, spam protection and security review.
-- SEO metadata, sitemap, structured data, accessibility and mobile performance checks.
+Before live launch implement and test customer/provider/admin authentication, role-based access control, secure provider claim and booking APIs, protected admin dashboard and audit logs, input validation, rate limits, consent, privacy policy, terms, provider verification, notifications, cancellation/dispute handling, payment gateway, commission ledger, subscription billing, backups, monitoring, SEO, sitemap, accessibility and performance.
 
 ## Secrets
 
-Never commit `.env`, Cloudflare API tokens, D1 credentials, admin tokens, service-role keys, OTP provider credentials or customer data. Store secrets only in Cloudflare Pages/Workers encrypted environment variables.
+Never commit Cloudflare API tokens, database secrets, admin tokens, OTP keys, service-role keys, customer data or `.env` files. Store secrets only in Cloudflare encrypted environment variables.
