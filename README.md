@@ -27,19 +27,22 @@ D1 is the source of truth. Google Sheets should only be used to prepare/import p
 
 1. In Cloudflare Dashboard, open **Workers & Pages → Create → Pages → Connect to Git**.
 2. Select `mravistudio5-netizen/nanded-help`, branch `main`, framework preset **None**.
-3. Set build command empty and build output directory to the repository root (`/` or `.`, depending on the dashboard UI).
-4. Create a D1 database named `nanded-help-db`.
-5. Update `wrangler.toml` with the D1 database ID shown by Cloudflare. Keep the binding name exactly `DB`.
-6. Apply migrations from the project root:
+3. Set **Build command** to empty (or `exit 0`) and **Build output directory** to `.` (repository root).
+4. **Do not set the build/deploy command to `npx wrangler deploy`.** That command deploys a Worker script, not a Pages site, and causes the “Missing entry-point to Worker script or to assets directory” error. With Git integration, Cloudflare Pages builds and deploys the connected branch automatically.
+5. If Cloudflare is showing a field labelled **Deploy command**, clear it for this Git-integrated Pages project. Do not use Worker deploy commands here.
+6. Trigger a new deployment from **Workers & Pages → your Pages project → Deployments → Retry deployment**, or make a new commit to `main`.
+7. Create a D1 database named `nanded-help-db`.
+8. Replace the placeholder database ID in `wrangler.toml` with the actual D1 database ID. Keep the binding name exactly `DB`.
+9. Apply migrations from the project root:
    ```bash
    npx wrangler d1 migrations apply nanded-help-db --remote
    ```
-7. In the Pages project settings, ensure the D1 binding is named `DB` and points to the same database. If Wrangler's Pages configuration is used, verify the Pages project is using this `wrangler.toml`.
-8. Deploy, then test:
+10. In the Pages project, open **Settings → Functions → D1 database bindings → Add binding**. Set Variable name to `DB` and choose `nanded-help-db`. Save and redeploy. Cloudflare documents this as a dashboard-supported binding configuration.
+11. Deploy, then test:
    - `/api/health` should return `{"ok":true,"service":"nanded-help-api","database":"connected"}`
    - `/api/businesses` should return a JSON object with a `businesses` array.
 
-The repository currently has a placeholder D1 database ID. The API will return a configuration error until a real D1 database and binding are configured.
+The repository still contains a placeholder D1 database ID until the actual Cloudflare database ID is supplied. The API will return a configuration error until a real D1 database and binding are configured. If you create D1 only through the dashboard, bind it to Pages as described above; do not expect the placeholder ID to work.
 
 ## Local development
 
