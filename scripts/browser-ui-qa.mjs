@@ -51,7 +51,7 @@ try {
   results.push({ step: "directory cards rendered", count: cards });
 
   await visit("/book.html", "Book a Service", "#form");
-  await page.waitForFunction(() => document.querySelectorAll("#categorySelect option").length > 1, { timeout: 10000 });
+  await page.waitForFunction(() => { const count = document.querySelector("#providerCount"); const button = document.querySelector("#loadMoreProviders"); return !!count && count.textContent.startsWith("Showing ") && !!button && button.textContent !== "Loading..."; }, { timeout: 15000 });
   const bookingPagination = await page.evaluate(async () => {
     const data = await (await fetch("/api/businesses?type=service&limit=1&offset=0")).json();
     return { total: data.total, serviceCategoryCount: data.service_categories?.length, renderedCategoryCount: document.querySelectorAll("#categorySelect option").length, loadMoreExists: !!document.querySelector("#loadMoreProviders") };
