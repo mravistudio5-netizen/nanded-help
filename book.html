@@ -112,6 +112,7 @@ async function load(reset=true){
     p=providers.find(x=>String(x.id)===requested);
    }
    if(p){
+    render();
     const card=list.querySelector('[data-provider-card="'+CSS.escape(String(p.id))+'"]');
     const button=card?.querySelector("[data-contact]"),panel=card?.querySelector(".contact-panel");
     if(panel&&button){panel.classList.add("show");button.textContent="Hide Contact";card.scrollIntoView({behavior:"smooth",block:"center"})}
