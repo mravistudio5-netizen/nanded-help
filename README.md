@@ -109,39 +109,11 @@ The dealer inquiry module is implemented in the Worker and D1:
 - Dealers can see and update only bookings belonging to their own `business_id`.
 - Booking records remain in the existing `booking_requests` table. WhatsApp delivery attempts are recorded in `booking_notification_logs`.
 
-### WhatsApp Cloud API setup
+### WhatsApp contact flow
 
-WhatsApp notifications are optional until valid Meta WhatsApp Cloud API credentials and an approved template are configured. The booking itself is still saved even if WhatsApp is not configured or the provider rejects a message.
-
-Create and get approval for a WhatsApp message template with **six body parameters in this exact order**:
-
-1. Business name
-2. Customer name
-3. Customer mobile number
-4. Service requested
-5. Service address
-6. Preferred date
-
-Example English template body:
-
-```text
-New Nanded.Help booking for {{1}}.
-Customer: {{2}}
-Mobile: {{3}}
-Service: {{4}}
-Address: {{5}}
-Preferred date: {{6}}
-Please contact the customer.
-```
-
-Add these GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**:
-
-- `WHATSAPP_ACCESS_TOKEN` — Meta permanent/system-user access token with WhatsApp messaging permission
-- `WHATSAPP_PHONE_NUMBER_ID` — WhatsApp Business phone number ID used by the Cloud API
-- `WHATSAPP_TEMPLATE_NAME` — exact approved template name
-- `WHATSAPP_TEMPLATE_LANG` — exact template language code, e.g. `en_US`
-- `WHATSAPP_GRAPH_VERSION` — a currently supported Graph API version, e.g. the version configured for your Meta app
-
-After saving the secrets, run the **Deploy Nanded.Help to Cloudflare Workers** workflow again. Never paste these secrets into chat, source files, or a public Google Sheet.
-
-Use a business WhatsApp number that the owner has authorized for receiving these booking notifications. Confirm the number and template approval before treating notifications as live.
+- Listings with an explicitly provided `whatsapp` number show a WhatsApp Click-to-Chat link.
+- The link opens the customer's WhatsApp app (or WhatsApp Web) with a prefilled Marathi message. The customer reviews and taps **Send**.
+- A normal phone number is not assumed to be a WhatsApp number. If only `phone` exists, the directory shows **Call** instead.
+- The existing `booking_requests` table, admin bookings view, and dealer dashboard remain available for customers who submit the website inquiry form.
+- No WhatsApp Business Cloud API, message template, API token, or paid messaging integration is required for Click-to-Chat. Customer and dealer need internet access; the customer sends the message manually.
+- The old `booking_notification_logs` table is retained for compatibility/history, but new booking requests no longer attempt automated WhatsApp delivery.
