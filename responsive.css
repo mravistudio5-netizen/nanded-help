@@ -1,3 +1,5 @@
+/* Prevent mobile overflow caused by width:100% elements plus horizontal padding. */
+*,*::before,*::after{box-sizing:border-box}
 /* Nanded.Help responsive and accessible UI layer */
 :root{--nh-orange:#f47721;--nh-ink:#17181d;--nh-muted:#747780;--nh-line:#e6e2dd}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
@@ -125,3 +127,11 @@ dialog::backdrop{background:#08090dcc;backdrop-filter:blur(4px)}
 :focus-visible{outline:3px solid #f47721!important;outline-offset:3px!important}
 @media(max-width:768px){button,a,.btn,input,select,textarea{scroll-margin-top:80px}button,.btn{min-height:42px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Mobile overflow fixes verified by Playwright viewport diagnostics. */
+@media(max-width:700px){
+  .wrap{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important}
+  .wrap>*{min-width:0}
+  .header #listBusiness{flex:0 1 auto!important;min-width:0!important;max-width:110px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25;padding:8px 7px!important;text-align:center}
+}
