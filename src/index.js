@@ -184,8 +184,8 @@ const dealerRoute=async(request,env,url)=>{
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/dealer" || url.pathname === "/dealer/") return env.ASSETS.fetch(new Request(new URL("/dealer.html",url),request));
-    if (url.pathname === "/admin" || url.pathname === "/admin/") return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));
+    if (url.pathname === "/dealer" || url.pathname === "/dealer/") return env.ASSETS.fetch(new Request(new URL("/dealer.html",url),{headers:request.headers}));
+    if (url.pathname === "/admin" || url.pathname === "/admin/") return env.ASSETS.fetch(new Request(new URL("/admin.html",url),{headers:request.headers}));
     if (url.pathname === "/sitemap.xml" && env.DB) {
       const [businesses,categories,talukas]=await Promise.all([
         env.DB.prepare("SELECT slug,updated_at FROM businesses WHERE active=1 AND slug IS NOT NULL AND verification_status NOT IN ('rejected','closed') ORDER BY name").all(),
