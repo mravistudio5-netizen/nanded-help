@@ -51,7 +51,7 @@ try {
   results.push({ step: "directory cards rendered", count: cards });
 
   await visit("/book.html", "Book a Service", "#form");
-  await page.waitForFunction(() => { const count = document.querySelector("#providerCount"); const button = document.querySelector("#loadMoreProviders"); return !!count && count.textContent.startsWith("Showing ") && !!button && button.textContent !== "Loading..."; }, { timeout: 15000 });
+  await page.waitForFunction(() => { const count = document.querySelector("#providerCount"); return !!count && count.textContent.includes("service providers"); }, null, { timeout: 15000 }).catch(async error => { const state = await page.evaluate(() => ({ title: document.title, countText: document.querySelector("#providerCount")?.textContent, loadMoreText: document.querySelector("#loadMoreProviders")?.textContent, listText: document.querySelector("#list")?.innerText?.slice(0,300), categoryOptions: document.querySelector("#categorySelect")?.options?.length })); throw new Error("Booking provider list did not finish loading: " + JSON.stringify(state) + "; " + error.message); });
   const bookingPagination = await page.evaluate(async () => {
     const data = await (await fetch("/api/businesses?type=service&limit=1&offset=0")).json();
     return { total: data.total, serviceCategoryCount: data.service_categories?.length, renderedCategoryCount: document.querySelectorAll("#categorySelect option").length, loadMoreExists: !!document.querySelector("#loadMoreProviders") };
