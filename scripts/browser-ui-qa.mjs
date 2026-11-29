@@ -50,6 +50,13 @@ try {
   results.push({ step: "directory cards rendered", count: cards });
 
   await visit("/book.html", "Book a Service", "#form");
+  const bookingPagination = await page.evaluate(async () => {
+    const data = await (await fetch("/api/businesses?type=service&limit=1&offset=0")).json();
+    return { total: data.total, loadMoreExists: !!document.querySelector("#loadMoreProviders") };
+  });
+  if (typeof bookingPagination.total !== "number" || !bookingPagination.loadMoreExists) throw new Error("Booking provider pagination controls or total count missing: " + JSON.stringify(bookingPagination));
+  if (bookingPagination.total > 50 && !(await page.locator("#loadMoreProviders").isVisible())) throw new Error("Booking Load More is not visible when more than 50 service providers exist");
+  results.push({ step: "booking provider pagination", ...bookingPagination });
   const bookingValid = await page.locator("#form").evaluate(form => form.checkValidity());
   if (bookingValid) throw new Error("Empty booking form unexpectedly passes native required-field validation");
   const providerCards = await page.locator("#list .card").count();
