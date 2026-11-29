@@ -185,7 +185,18 @@ const dealerRoute=async(request,env,url)=>{
  if(method==="GET"&&path==="/api/dealer/me")return json({business:{id:dealer.business_id,name:dealer.business_name}});
  if(method==="GET"&&path==="/api/dealer/bookings"){const rows=await env.DB.prepare("SELECT id,customer_name,customer_phone,service_requested,details,service_address,preferred_date,status,created_at,updated_at FROM booking_requests WHERE business_id=? ORDER BY created_at DESC LIMIT 200").bind(dealer.business_id).all();return json({bookings:rows.results||[]});}
  const match=path.match(/^\/api\/dealer\/bookings\/([^/]+)$/);
- if(method==="PATCH"&&match){const body=await readBody(request),allowed=["contacted","accepted","rejected","completed"];if(!body||!allowed.includes(body.status))return json({error:"Invalid booking status."},400);const id=decodeURIComponent(match[1]);const result=await env.DB.prepare("UPDATE booking_requests SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND business_id=?").bind(body.status,id,dealer.business_id).run();if(!result.meta?.changes)return json({error:"Inquiry सापडली नाही."},404);await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"dealer_booking_status_changed","booking",id,body.status).run();return json({ok:true,id,status:body.status});}
+ if(method==="PATCH"&&match){
+  const body=await readBody(request),id=decodeURIComponent(match[1]);
+  if(!body||!["contacted","accepted","rejected","completed"].includes(body.status))return json({error:"Invalid booking status."},400);
+  const current=await env.DB.prepare("SELECT status FROM booking_requests WHERE id=? AND business_id=?").bind(id,dealer.business_id).first();
+  if(!current)return json({error:"Inquiry सापडली नाही."},404);
+  const transitions={new:["contacted","accepted","rejected"],contacted:["accepted","rejected","completed"],accepted:["completed"],rejected:[],completed:[],cancelled:[]};
+  if(!(transitions[current.status]||[]).includes(body.status))return json({error:"या Inquiry चा सध्याचा status बदलता येणार नाही."},409);
+  const result=await env.DB.prepare("UPDATE booking_requests SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND business_id=? AND status=?").bind(body.status,id,dealer.business_id,current.status).run();
+  if(!result.meta?.changes)return json({error:"Inquiry status बदलला आहे. Refresh करून पुन्हा तपासा."},409);
+  await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"dealer_booking_status_changed","booking",id,body.status).run();
+  return json({ok:true,id,status:body.status});
+ }
  return json({error:"Not found."},404);
 };
 
