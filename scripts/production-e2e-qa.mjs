@@ -72,6 +72,11 @@ try {
   const adminBusinesses = await request("/api/admin/businesses?limit=200", { headers: adminHeaders });
   const verified = (adminBusinesses.businesses || []).find(x => x.id === businessId);
   if (!verified || verified.verification_status !== "owner_verified") throw new Error("Approved owner claim did not set owner_verified");
+  await request("/api/admin/businesses/" + encodeURIComponent(businessId), patch({ verification_status: "contact_checked" }), 409);
+  const afterDowngradeAttempt = await request("/api/admin/businesses?limit=200", { headers: adminHeaders }, 200);
+  const stillOwnerVerified = (afterDowngradeAttempt.businesses || []).find(x => x.id === businessId);
+  if (!stillOwnerVerified || stillOwnerVerified.verification_status !== "owner_verified") throw new Error("Owner-verified business status downgrade was not blocked");
+  checks.push({ step: "owner-verified status downgrade blocked" });
   checks.push({ step: "owner claim approved", claimId });
 
   const dealer = await request("/api/admin/dealers/" + encodeURIComponent(businessId) + "/access", post({}, true), 200);
