@@ -1,5 +1,5 @@
-const CACHE="nanded-help-v3";
-const ASSETS=["./","./index.html","./directory.html","./manifest.webmanifest","./styles.css","./theme.css","./nanded-help-logo.gif"];
+const CACHE="nanded-help-v4";
+const ASSETS=["./","./index.html","./directory.html","./manifest.webmanifest","./styles.css","./theme.css","./responsive.css","./ui.js","./book.html","./register.html","./admin.html","./assets/nanded-help-mark.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
