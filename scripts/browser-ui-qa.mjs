@@ -87,6 +87,31 @@ try {
     results.push({ path, mobile320: dimensions });
   }
 
+  // Admin and Dealer login screens must also fit narrow phones (without credentials).
+  for (const path of ["/admin", "/dealer"]) {
+    await page.goto(base + path, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(350);
+    const layout = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      const content = document.documentElement.scrollWidth;
+      const login = document.querySelector("#login");
+      const input = document.querySelector("#token");
+      const lr = login?.getBoundingClientRect();
+      const ir = input?.getBoundingClientRect();
+      return {
+        viewport, content,
+        loginWithinViewport: !!lr && lr.left >= -1 && lr.right <= viewport + 1,
+        tokenWithinViewport: !!ir && ir.left >= -1 && ir.right <= viewport + 1,
+        loginWidth: lr ? Math.round(lr.width) : 0,
+        tokenWidth: ir ? Math.round(ir.width) : 0
+      };
+    });
+    if (layout.content > layout.viewport + 2 || !layout.loginWithinViewport || !layout.tokenWithinViewport) {
+      failures.push(path + " login layout does not fit 320px viewport: " + JSON.stringify(layout));
+    }
+    results.push({ path, mobile320Login: layout });
+  }
+
   if (failures.length) throw new Error(failures.join("\n"));
   console.log(JSON.stringify({ ok: true, results, pageErrors: failures }, null, 2));
 } finally {
