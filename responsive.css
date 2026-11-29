@@ -79,3 +79,28 @@ dialog::backdrop{background:#08090dcc;backdrop-filter:blur(4px)}
  .emergency-grid{grid-template-columns:1fr 1fr!important}
  .emergency-card a{font-size:13px!important}
 }
+
+
+/* Homepage hero: uploaded Nanded.Help 3D district logo */
+.hero-layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);align-items:center;gap:30px;position:relative;z-index:1}
+.hero-inner{max-width:760px;min-width:0}
+.hero-art{display:flex;align-items:center;justify-content:center;min-width:0}
+.hero-art img{display:block;width:clamp(260px,30vw,370px);height:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 22px 35px #0008);animation:nhLogoFloat 5s ease-in-out infinite}
+@keyframes nhLogoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.hero-actions{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
+.hero-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 20px;text-decoration:none;font-size:12px}
+.hero-actions .btn-outline{border:1px solid #ffffff55;background:#ffffff0b;color:#fff}
+.hero-actions .btn-outline:hover{background:#ffffff19}
+.header .nav a{white-space:nowrap}
+@media(max-width:850px){.hero-layout{grid-template-columns:minmax(0,1fr) 240px;gap:12px}.hero-art img{width:240px}}
+@media(max-width:700px){
+ .hero-layout{grid-template-columns:1fr;gap:12px}
+ .hero-inner{max-width:none}
+ .hero-art{grid-row:1;justify-content:center;margin:0 auto 4px}
+ .hero-art img{width:min(64vw,230px);max-height:230px}
+ .hero h1{font-size:clamp(32px,9vw,43px);margin:12px 0}
+ .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+ .hero-actions .btn{width:100%;padding:11px 9px;font-size:11px}
+ .hero .searchbox{margin-top:15px}
+}
+@media(prefers-reduced-motion:reduce){.hero-art img{animation:none}}
