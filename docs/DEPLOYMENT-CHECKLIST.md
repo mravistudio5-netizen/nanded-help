@@ -1,29 +1,35 @@
-# Nanded.Help — Setup checklist
+# Nanded.Help — Implementation and launch checklist
 
-## What has been committed
-- Cloudflare Pages configuration scaffold (`wrangler.toml`)
-- D1 initial schema for businesses, categories, talukas, claims, bookings and audit log
-- Public read-only directory API (`GET /api/businesses`)
-- API health endpoint (`GET /api/health`)
-- D1 catalog seed for 16 talukas and broad service categories
-- CSV import template designed for Google Sheets editing
+## Implemented in repository
+- [x] Cloudflare Worker + D1 API and migrations.
+- [x] Public business directory, search, category and taluka filters.
+- [x] Customer booking API and dealer inquiry dashboard.
+- [x] Business registration with admin review.
+- [x] Provider claim submission and admin review.
+- [x] Dealer-specific access tokens, hashed at rest and revocable.
+- [x] Admin API token protection and audit log.
+- [x] D1 rate limiting on public write endpoints and authenticated admin/dealer APIs.
+- [x] Privacy consent stored with booking, registration and claim records.
+- [x] Privacy Policy and Terms pages (initial drafts).
+- [x] CSV importer with phone or name/address duplicate detection.
+- [x] Business profile, category and taluka SEO routes.
+- [x] LocalBusiness structured data, dynamic sitemap and robots.txt.
+- [x] PWA cache refresh for current pages and image assets.
 
-## Required Cloudflare account actions
-These cannot be completed from the current GitHub connection:
-1. Create a Cloudflare D1 database named `nanded-help-db`.
-2. Copy its database ID into `wrangler.toml` in place of `REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID`.
-3. Configure the Pages project D1 binding as `DB`.
-4. Apply migrations:
-   `npx wrangler d1 migrations apply nanded-help-db --remote`
-5. Trigger a new Pages deployment and test `/api/health`.
+## Required before public launch
+- [ ] Run live end-to-end tests for registration, booking, claim, admin moderation, CSV import and dealer access.
+- [ ] Set/verify admin API token in GitHub Actions secret NANDED_ADMIN_TOKEN.
+- [ ] Issue dealer keys only after the owner identity is independently verified; share keys privately.
+- [ ] Add the official operator privacy contact email/phone to Privacy Policy and Terms.
+- [ ] Decide and publish a clear data retention and deletion-request procedure.
+- [ ] Obtain legal review of Privacy Policy and Terms under applicable Indian law.
+- [ ] Test on actual Android/iOS devices and common mobile browsers.
+- [ ] Verify Core Web Vitals, accessibility and all contact links.
+- [ ] Verify domain ownership in Google Search Console and submit https://nanded.help/sitemap.xml.
+- [ ] Confirm Cloudflare D1 backups/Time Travel and operational monitoring.
 
-## Google Sheets
-Google Sheets is an optional editing tool, not the live database. Import `data/business-import-template.csv` into a Sheet, edit rows, export CSV, then use a secured admin importer once that is implemented. Never put customer booking data or secrets in the Sheet.
-
-## Still not implemented
-- Authentication / customer and provider accounts
-- Secure provider claim and booking write APIs
-- Admin UI and protected CRUD/import endpoint
-- Payment, subscriptions, commission and notification integrations
-- Existing homepage integration with the D1 directory API
-- Live Cloudflare deployment verification
+## Notes
+- A GitHub Actions success confirms deployment steps, not complete end-to-end product QA.
+- WhatsApp is customer-initiated Click-to-Chat; there is no automated WhatsApp API send.
+- Payments, subscriptions and commission settlement are not implemented and are not assumed to be part of this free discovery/inquiry product.
+- Never commit secrets, access tokens, customer personal data or identity documents.
