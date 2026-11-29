@@ -2,6 +2,9 @@ name: Nanded.Help Production End-to-End QA
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy Nanded.Help to Cloudflare Workers"]
+    types: [completed]
   push:
     branches: [main]
     paths:
@@ -15,7 +18,6 @@ on:
       - "register.html"
       - "claim.html"
       - "directory.html"
-      - ".github/workflows/production-e2e-qa.yml"
 
 permissions:
   contents: read
@@ -26,6 +28,7 @@ concurrency:
 
 jobs:
   e2e:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
