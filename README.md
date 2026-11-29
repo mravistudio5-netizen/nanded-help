@@ -21,7 +21,7 @@ The repository now includes a Cloudflare Worker + D1 application with public dir
 - PWA cache versioning for the latest assets and pages.
 
 ### Not yet launch-verified
-- Full live browser test of booking, registration, claim, CSV import and dealer workflow.
+- Automated production API and browser E2E passed on 2026-11-29 at commit `c60a1043b4e1a962936fa7cdb3c16be60b9d354a` (including booking, registration, claims, CSV import, dealer access, homepage category rendering, provider pagination/deep links, and 320px mobile overflow checks).
 - Actual admin and dealer credentials must be configured/issued securely.
 - Privacy contact email/phone, data retention schedule and legal review must be finalized.
 - Google Search Console ownership verification and sitemap submission require account-owner action.
@@ -110,7 +110,7 @@ Never fabricate businesses, phone numbers, addresses, ratings or availability. K
 
 ## Remaining production checks
 
-Complete end-to-end testing, configure and securely issue admin/dealer credentials, publish operator contact and data retention details, obtain legal review of privacy/terms, verify mobile accessibility/performance, configure backups/monitoring, and submit the sitemap in Google Search Console. Payments, commissions and subscriptions are not part of the current free directory/inquiry scope.
+Automated production API and browser E2E currently pass (including 320px mobile layout checks). Remaining launch work: configure and securely issue admin/dealer credentials; publish operator contact and data retention details; obtain legal review of privacy/terms; complete manual accessibility/performance checks on real devices; configure backups/monitoring; and submit the sitemap in Google Search Console. Payments, commissions and subscriptions are not part of the current free directory/inquiry scope.
 
 ## Secrets
 
