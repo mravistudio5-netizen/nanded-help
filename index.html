@@ -25,7 +25,7 @@
 <script>
 const $=s=>document.querySelector(s);
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let businesses=[],activeCategory="All",totalBusinesses=0,nextOffset=0,loadingBusinesses=false,searchController=null,searchTimer=null,availableCategories=Object.keys(categoryIcons);
+let businesses=[],activeCategory="All",totalBusinesses=0,nextOffset=0,loadingBusinesses=false,searchController=null,searchTimer=null,availableCategories=[];
 const PAGE_SIZE=50;
 const categoryIcons={"Hospitals & Healthcare":"✚","Electricians & Electrical":"ϟ","Plumbers":"⌁","Carpenters":"⌂","AC & Appliance Repair":"❄","Cleaning Services":"✧","Pest Control":"⌁","Mobile & Electronics":"▣","Computer & IT Services":"▤","Automobile Dealers & Services":"","Two Wheeler Services":"","Education & Training":"▧","Beauty & Personal Care":"✦","Restaurants & Food":"⌂","Grocery & Supermarkets":"▤","Clothing & Fashion Retail":"◇","Hardware & Building Materials":"⌁","Real Estate":"⌂","Hotels & Accommodation":"⌂","Events & Photography":"◇","Professional Services":"▤","Banks & Financial Services":"₹","Other Businesses":"＋"};
 const labels={source_listed:"Source Listed",official_directory_listed:"Official Directory Listed",contact_checked:"Contact Checked",owner_verified:"Owner Verified",rejected:"Rejected",closed:"Closed"};
@@ -33,7 +33,7 @@ function whatsappUrl(number,businessName){let n=String(number||"").replace(/\\D/
 function mapApi(x){return {id:x.id,slug:x.slug||"",name:x.name,category:x.category||"Other Businesses",service:x.subcategory||x.description||x.category||"Local business",area:[x.locality,x.taluka].filter(Boolean).join(", "),address:x.address||"",phone:x.phone||"",whatsapp:x.whatsapp||"",rating:null,reviews:null,source:x.source_name||"Nanded.Help",sourceUrl:x.source_url||x.google_maps_url||"",status:labels[x.verification_status]||"Source Listed"}}
 function mapFallback(x){return {id:x.id,slug:x.slug||"",name:x.name,category:x.category||"Other Businesses",service:x.category||"Local business",area:x.locality||"",address:x.address||"",phone:x.phone||"",whatsapp:x.whatsapp||"",rating:x.rating,reviews:x.reviews,source:x.source||"Public source",sourceUrl:x.sourceUrl||"",status:x.status||"Source Listed"}}
 function renderCategories(){
- const names=availableCategories.slice().sort((a,b)=>a.localeCompare(b));
+ const names=(availableCategories.length?availableCategories:Object.keys(categoryIcons)).slice().sort((a,b)=>a.localeCompare(b));
  $("#cats").innerHTML='<button class="cat '+(activeCategory==="All"?"active":"")+'" data-cat="All"><span class="cat-icon">▦</span><b>सर्व व्यवसाय</b><small>Explore listings</small></button>'+names.map(c=>'<button class="cat '+(c===activeCategory?"active":"")+'" data-cat="'+escapeHtml(c)+'"><span class="cat-icon">'+(categoryIcons[c]||"▦")+'</span><b>'+escapeHtml(c)+'</b><small>Explore listings</small></button>').join("");
  $("#filterCat").innerHTML='<option value="">सर्व categories</option>'+names.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join("");
 }
