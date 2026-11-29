@@ -156,3 +156,47 @@ body:has(.login) .login .muted{color:#666!important}
 #emergency .emergency-card .e-icon{background:#ff791b20!important;color:#ff9b50!important;border:1px solid #ff8b3833!important}
 #emergency .emergency-note{color:#c7c7c7!important}
 #emergency .emergency-sources a{color:#ffad68!important}
+
+
+/* Nanded.Help clean white canvas with black and orange typography */
+:root{--nh-black:#111111;--nh-black-2:#242424;--nh-orange:#e96812;--nh-orange-dark:#b84908;--nh-orange-light:#f47721;--nh-white:#ffffff;--nh-paper:#ffffff;--nh-line:#ececec;--nh-text:#111111;--nh-muted:#626262}
+html,body{background:#fff!important;color:#111!important}
+body{background-image:none!important;color:#111!important}
+.header,.top,.topbar{background:#fff!important;color:#111!important;border-bottom:1px solid #ededed!important;box-shadow:0 3px 14px #00000008!important}
+.header .brand{background:transparent!important;box-shadow:none!important;border:0!important}
+.header .brand-emblem{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;filter:none!important;mix-blend-mode:normal!important}
+.header .nav a,.top nav a,.topbar nav a{color:#151515!important}
+.header .nav a:hover,.top nav a:hover,.topbar nav a:hover{color:#e96812!important}
+.header .btn,.header #listBusiness{background:linear-gradient(145deg,#ff9638,#d64e08)!important;color:#fff!important}
+.hero,.how,.how-section,.provider-cta,.cta,.results,.section,.wrap,.emergency{background:#fff!important;color:#111!important;background-image:none!important;border-color:#ededed!important}
+.hero h1,.hero h2,.section-head h2,.head h2,.how h2,.how-section h2,.provider-cta h2,.cta h2{color:#111!important;text-shadow:none!important}
+.hero h1 span,.hero h1 em,.hero .eyebrow,.eyebrow,.section-index,.index,.step>span,.step strong{color:#e96812!important}
+.hero p,.hero-copy>p,.section-head p,.head p,.how p,.how-section p{color:#555!important}
+.hero:before{display:none!important}
+.hero-art{filter:none!important}
+.hero-art img{filter:drop-shadow(0 10px 18px #00000012)!important}
+.search-panel,.search,.searchbox{background:#fff!important;color:#111!important;border:1px solid #e7e7e7!important;box-shadow:0 12px 30px #0000000c!important}
+.search-panel input,.searchbox input,.search-panel select,.searchbox select{color:#111!important;background:#fff!important}
+.search-panel input::placeholder,.searchbox input::placeholder{color:#777!important}
+.stats{background:#fff!important;color:#111!important;border-block:1px solid #eee!important}
+.stats b,.stats-note strong{color:#e96812!important}
+.stats span,.stats-note{color:#555!important}
+.category,.cat,.provider-card,.card,.panel,.item,.stat,.tab,.filters,.filter-panel,.business,.emergency-card,.step{background:#fff!important;color:#111!important;border:1px solid #e9e9e9!important;box-shadow:0 8px 24px #00000008!important}
+.category:hover,.category.active,.cat:hover,.cat.active,.provider-card:hover,.card:hover,.item:hover,.stat:hover{border-color:#e96812!important;box-shadow:0 14px 30px #e9681218!important}
+.category b,.cat b,.provider-card h3,.card h3,.panel h1,.panel h2,.item h3,.stat b,.business h3,.emergency-card b{color:#111!important}
+.category small,.cat small,.provider-card p,.card p,.muted-note,.panel .muted,.item .meta,.stat span,.business .sub,.business .address,.business .meta,.emergency-card small{color:#555!important}
+.emergency-grid .emergency-card a,.business-actions a,.actions a{color:#e96812!important}
+.how .step,.how-section .step{border-color:#e8e8e8!important;background:#fff!important}
+.provider-cta,.cta{background:#fff!important;border:1px solid #e9681240!important;box-shadow:0 12px 28px #00000008!important}
+.provider-cta p,.cta p{color:#555!important}
+footer,.footer,.foot{background:#fff!important;color:#555!important;border-top:1px solid #e8e8e8!important}
+footer b,.footer b,.foot b{color:#111!important}
+footer a,.footer a,.foot a{color:#e96812!important}
+.modal,dialog{background:#fff!important;color:#111!important}
+.topnote,.demo-strip,.notice{background:#fff7f1!important;color:#a9470a!important;border-bottom:1px solid #f2d7c5!important}
+.toast{background:#e96812!important;color:#fff!important}
+.btn-dark,.dark,.primary,.btn-accent,.green{background:linear-gradient(145deg,#ff9638,#d64e08)!important;color:#fff!important;box-shadow:0 5px 0 #8e3506,0 10px 20px #e9681220!important}
+.btn-outline,.light{background:#fff!important;color:#111!important;border:1px solid #e96812!important}
+.note,.sample-tag,.tag,.badge,.status{background:#fff4eb!important;color:#a9470a!important;border-color:#f0c8aa!important}
+.empty,.empty-state{color:#555!important}
+@media(max-width:700px){.hero{background:#fff!important}.header{background:#fff!important}}
