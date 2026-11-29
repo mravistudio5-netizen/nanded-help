@@ -48,9 +48,9 @@ function render(){
  if(more){more.hidden=nextOffset>=totalBusinesses;more.disabled=loadingBusinesses;more.textContent=loadingBusinesses?"Loading...":"Load More"}
 }
 async function loadBusinesses(reset=true){
- if(loadingBusinesses)return;
+ if(loadingBusinesses&&!reset)return;
  if(reset){if(searchController)searchController.abort();searchController=new AbortController();businesses=[];nextOffset=0;totalBusinesses=0}
- loadingBusinesses=true;render();
+ loadingBusinesses=true;const activeController=searchController;render();
  const params=new URLSearchParams({limit:String(PAGE_SIZE),offset:String(nextOffset)});
  const q=($("#q").value+" "+$("#filterQ").value).trim();
  const category=$("#filterCat").value||activeCategory;
@@ -71,7 +71,7 @@ async function loadBusinesses(reset=true){
    try{const response=await fetch("./businesses.json");if(!response.ok)throw error;const data=await response.json();businesses=(data.businesses||[]).map(mapFallback);totalBusinesses=businesses.length;nextOffset=totalBusinesses}catch(_){businesses=[];totalBusinesses=0;nextOffset=0}
   }
  }finally{
-  loadingBusinesses=false;render();renderCategories();
+  if(searchController===activeController){loadingBusinesses=false;render();renderCategories();}
  }
 }
 function scheduleSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadBusinesses(true),300)}
