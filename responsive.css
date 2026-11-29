@@ -117,3 +117,11 @@ dialog::backdrop{background:#08090dcc;backdrop-filter:blur(4px)}
   .cat,.business,.emergency-card{box-shadow:none;}
   .business-actions a,.actions a,.provider-actions a{letter-spacing:0;}
 }
+
+
+/* Accessibility and mobile interaction baseline */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:1000;background:#fff;color:#111;padding:10px 14px;border:2px solid #f47721;border-radius:6px}
+.skip-link:focus{top:10px}
+:focus-visible{outline:3px solid #f47721!important;outline-offset:3px!important}
+@media(max-width:768px){button,a,.btn,input,select,textarea{scroll-margin-top:80px}button,.btn{min-height:42px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
