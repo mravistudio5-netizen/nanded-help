@@ -61,11 +61,18 @@ const adminRoute = async (request, env, url) => {
   }
   if (method === "GET" && path === "/api/admin/businesses") {
     const status = url.searchParams.get("status") || "";
-    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 100) || 100, 1), 200);
-    const rows = status && statuses.includes(status)
-      ? await env.DB.prepare("SELECT b.*, c.name_en AS category, t.name_en AS taluka FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id WHERE b.verification_status=? ORDER BY b.updated_at DESC LIMIT ?").bind(status, limit).all()
-      : await env.DB.prepare("SELECT b.*, c.name_en AS category, t.name_en AS taluka FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id ORDER BY b.updated_at DESC LIMIT ?").bind(limit).all();
-    return json({ businesses: rows.results || [] });
+    const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 50) || 50, 1), 100);
+    const offset = Math.min(Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0), 1000000);
+    const where = [];
+    const binds = [];
+    if (status && statuses.includes(status)) { where.push("b.verification_status=?"); binds.push(status); }
+    if (q) { where.push("(b.name LIKE ? OR b.address LIKE ? OR b.locality LIKE ? OR b.phone LIKE ?)"); const term = "%" + q + "%"; binds.push(term, term, term, term); }
+    const clause = where.length ? " WHERE " + where.join(" AND ") : "";
+    const rows = await env.DB.prepare("SELECT b.*, c.name_en AS category, t.name_en AS taluka FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id" + clause + " ORDER BY b.updated_at DESC LIMIT ? OFFSET ?").bind(...binds, limit, offset).all();
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM businesses b" + clause).bind(...binds).first();
+    const total = Number(count?.total || 0);
+    return json({ businesses: rows.results || [], total, limit, offset, has_more: offset + (rows.results || []).length < total });
   }
   const businessMatch = path.match(/^\/api\/admin\/businesses\/([^/]+)$/);
   if (method === "PATCH" && businessMatch) {
