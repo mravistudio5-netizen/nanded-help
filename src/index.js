@@ -26,13 +26,7 @@ const dealerAuthorized = async (request,env) => {
  const row=await env.DB.prepare("SELECT dat.id AS access_id,dat.business_id,b.name AS business_name FROM dealer_access_tokens dat JOIN businesses b ON b.id=dat.business_id WHERE dat.token_hash=? AND dat.active=1 AND (dat.expires_at IS NULL OR dat.expires_at>CURRENT_TIMESTAMP) AND b.active=1 AND b.verification_status='owner_verified'").bind(await sha256(token)).first();
  if(row)await env.DB.prepare("UPDATE dealer_access_tokens SET last_used_at=CURRENT_TIMESTAMP WHERE id=?").bind(row.access_id).run(); return row||null;
 };
-const sendDealerWhatsApp = async (env,business,booking) => {
- if(!env.WHATSAPP_ACCESS_TOKEN||!env.WHATSAPP_PHONE_NUMBER_ID||!env.WHATSAPP_TEMPLATE_NAME||!env.WHATSAPP_GRAPH_VERSION)return {status:"not_configured"};
- let to=String(business.whatsapp||business.phone||"").replace(/[^0-9]/g,""); if(to.length===10)to="91"+to; if(to.length===11&&to.startsWith("0"))to="91"+to.slice(1);
- if(to.length<11||to.length>15)return {status:"failed",error:"Dealer WhatsApp number is invalid"};
- const params=[business.name,booking.customer_name,booking.customer_phone,booking.service_requested,booking.service_address||"Not provided",booking.preferred_date||"Flexible"].map(text=>({type:"text",text:String(text).slice(0,250)}));
- try{const r=await fetch("https://graph.facebook.com/"+env.WHATSAPP_GRAPH_VERSION+"/"+env.WHATSAPP_PHONE_NUMBER_ID+"/messages",{method:"POST",headers:{"Authorization":"Bearer "+env.WHATSAPP_ACCESS_TOKEN,"Content-Type":"application/json"},body:JSON.stringify({messaging_product:"whatsapp",to,type:"template",template:{name:env.WHATSAPP_TEMPLATE_NAME,language:{code:env.WHATSAPP_TEMPLATE_LANG||"en_US"},components:[{type:"body",parameters:params}]}})});const d=await r.json().catch(()=>({}));if(!r.ok)return {status:"failed",error:d.error?.message||"WhatsApp provider rejected the message"};return {status:"sent",message_id:d.messages?.[0]?.id||null};}catch{return {status:"failed",error:"WhatsApp API request failed"}}
-};
+
 
 const statuses = ["source_listed","official_directory_listed","contact_checked","owner_verified","rejected","closed"];
 const bookingStatuses = ["new","contacted","accepted","rejected","completed","cancelled"];
@@ -192,9 +186,7 @@ export default {
       if (!found) return json({error:"Provider उपलब्ध नाही."},404);
       const id=crypto.randomUUID(), booking={id,business_id:b.business_id,customer_name:b.customer_name.trim().slice(0,120),customer_phone:phone,service_requested:b.service_requested.trim().slice(0,160),details:String(b.details||"").trim().slice(0,1000),service_address:String(b.service_address||"").trim().slice(0,500),preferred_date:String(b.preferred_date||"").slice(0,10)||null};
       await env.DB.prepare("INSERT INTO booking_requests (id,business_id,customer_name,customer_phone,service_requested,details,service_address,preferred_date) VALUES (?,?,?,?,?,?,?,?)").bind(id,booking.business_id,booking.customer_name,booking.customer_phone,booking.service_requested,booking.details,booking.service_address,booking.preferred_date).run();
-      const dealer=await env.DB.prepare("SELECT id,name,phone,whatsapp FROM businesses WHERE id=?").bind(b.business_id).first(), notification=await sendDealerWhatsApp(env,dealer,booking);
-      await env.DB.prepare("INSERT INTO booking_notification_logs (id,booking_id,business_id,channel,status,provider_message_id,error_message) VALUES (?,?,?,'whatsapp',?,?,?)").bind(crypto.randomUUID(),id,b.business_id,notification.status,notification.message_id||null,notification.error||null).run();
-      return json({ok:true,id,notification:notification.status},201);
+      return json({ok:true,id},201);
     }
     if (url.pathname === "/api/businesses") {
       if (!env.DB) return json({ error: "Database is not configured." }, 503);
