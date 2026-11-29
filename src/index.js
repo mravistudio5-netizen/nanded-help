@@ -98,8 +98,12 @@ const adminRoute = async (request, env, url) => {
   }
 
   if (method === "GET" && path === "/api/admin/registrations") {
-    const rows = await env.DB.prepare("SELECT * FROM business_registration_requests WHERE status = 'pending' ORDER BY created_at DESC LIMIT 200").all();
-    return json({ registrations: rows.results || [] });
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 50) || 50, 1), 100);
+    const offset = Math.min(Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0), 1000000);
+    const rows = await env.DB.prepare("SELECT * FROM business_registration_requests WHERE status = 'pending' ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM business_registration_requests WHERE status = 'pending'").first();
+    const total = Number(count?.total || 0);
+    return json({ registrations: rows.results || [], total, limit, offset, has_more: offset + (rows.results || []).length < total });
   }
   const registrationMatch = path.match(/^\/api\/admin\/registrations\/([^/]+)$/);
   if (method === "PATCH" && registrationMatch) {
@@ -122,8 +126,12 @@ const adminRoute = async (request, env, url) => {
     return json({ok:true,id,status:"rejected"});
   }
   if (method === "GET" && path === "/api/admin/claims") {
-    const rows = await env.DB.prepare("SELECT pc.*, b.name AS business_name FROM provider_claims pc LEFT JOIN businesses b ON b.id=pc.business_id ORDER BY pc.created_at DESC LIMIT 200").all();
-    return json({ claims: rows.results || [] });
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 50) || 50, 1), 100);
+    const offset = Math.min(Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0), 1000000);
+    const rows = await env.DB.prepare("SELECT pc.*, b.name AS business_name FROM provider_claims pc LEFT JOIN businesses b ON b.id=pc.business_id ORDER BY pc.created_at DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM provider_claims").first();
+    const total = Number(count?.total || 0);
+    return json({ claims: rows.results || [], total, limit, offset, has_more: offset + (rows.results || []).length < total });
   }
   const claimMatch = path.match(/^\/api\/admin\/claims\/([^/]+)$/);
   if (method === "PATCH" && claimMatch) {
@@ -146,8 +154,12 @@ const adminRoute = async (request, env, url) => {
     return json({ ok: true, id, status: body.status });
   }
   if (method === "GET" && path === "/api/admin/bookings") {
-    const rows = await env.DB.prepare("SELECT br.*, b.name AS business_name FROM booking_requests br JOIN businesses b ON b.id=br.business_id ORDER BY br.created_at DESC LIMIT 200").all();
-    return json({ bookings: rows.results || [] });
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 50) || 50, 1), 100);
+    const offset = Math.min(Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0), 1000000);
+    const rows = await env.DB.prepare("SELECT br.*, b.name AS business_name FROM booking_requests br JOIN businesses b ON b.id=br.business_id ORDER BY br.created_at DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM booking_requests").first();
+    const total = Number(count?.total || 0);
+    return json({ bookings: rows.results || [], total, limit, offset, has_more: offset + (rows.results || []).length < total });
   }
   const bookingMatch = path.match(/^\/api\/admin\/bookings\/([^/]+)$/);
   if (method === "PATCH" && bookingMatch) {
