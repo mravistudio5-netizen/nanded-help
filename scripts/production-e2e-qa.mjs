@@ -111,7 +111,7 @@ try {
   checks.push({ step: "registration rejection passed" });
 
   const csvName = "Nanded Help QA CSV " + marker;
-  const csvPhone = "9" + marker.replace(/\\D/g, "").slice(-9);
+  const csvPhone = "9" + marker.replace(/\D/g, "").slice(-9);
   const csvRow = { name: csvName, category_id: "home-repair", subcategory: "QA import", business_type: "service", description: "Temporary CSV QA record", phone: csvPhone, address: "Temporary CSV QA address", locality: "Nanded", taluka_id: "nanded", source_name: "Automated QA" };
   const csvResult = await request("/api/admin/business-import", post({ rows: [csvRow, csvRow, { name: "Invalid QA row" }] }, true), 200);
   if (csvResult.imported !== 1 || csvResult.duplicates !== 1 || csvResult.invalid !== 1) throw new Error("CSV import duplicate/invalid counts incorrect: " + JSON.stringify(csvResult));
