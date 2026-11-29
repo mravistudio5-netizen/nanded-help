@@ -1,0 +1,63 @@
+import { chromium } from "playwright";
+
+const base = process.env.BASE_URL || "https://nanded-help.mravistudio5.workers.dev";
+const browser = await chromium.launch({ headless: true });
+const failures = [];
+const results = [];
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+page.on("pageerror", error => failures.push("Browser JS error: " + error.message));
+
+async function visit(path, titlePart, requiredSelector) {
+  const response = await page.goto(base + path, { waitUntil: "domcontentloaded" });
+  if (!response || response.status() !== 200) throw new Error(path + " did not return HTTP 200");
+  if (!((await page.title()).includes(titlePart))) throw new Error(path + " title mismatch: " + await page.title());
+  if (requiredSelector && !(await page.locator(requiredSelector).count())) throw new Error(path + " missing " + requiredSelector);
+  await page.waitForTimeout(700);
+  const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  if (dimensions.content > dimensions.viewport + 2) failures.push(path + " horizontal overflow at 390px: " + JSON.stringify(dimensions));
+  results.push({ path, status: response.status(), title: await page.title(), dimensions });
+}
+
+try {
+  await visit("/", "Nanded.Help", "#q");
+  await visit("/directory.html", "Nanded Business Directory", "#grid");
+  const cards = await page.locator("#grid .card").count();
+  if (cards < 1) throw new Error("Directory UI did not render any business cards");
+  results.push({ step: "directory cards rendered", count: cards });
+
+  await visit("/book.html", "Book a Service", "#form");
+  const bookingValid = await page.locator("#form").evaluate(form => form.checkValidity());
+  if (bookingValid) throw new Error("Empty booking form unexpectedly passes native required-field validation");
+  const providerCards = await page.locator("#list .card").count();
+  results.push({ step: "booking form required fields", validWhenEmpty: bookingValid, providers: providerCards });
+
+  await visit("/register.html", "Business Register", "#form");
+  const registrationValid = await page.locator("#form").evaluate(form => form.checkValidity());
+  if (registrationValid) throw new Error("Empty registration form unexpectedly passes native required-field validation");
+  const consentRequired = await page.locator('#form input[name="privacy_consent"]').evaluate(el => el.required);
+  if (!consentRequired) throw new Error("Registration privacy consent is not required");
+  results.push({ step: "registration required fields and consent", validWhenEmpty: registrationValid, consentRequired });
+
+  await visit("/claim.html", "Claim Your Business", "#form");
+  await page.waitForFunction(() => document.querySelectorAll('select[name="business_id"] option').length > 1, { timeout: 10000 });
+  const claimValid = await page.locator("#form").evaluate(form => form.checkValidity());
+  if (claimValid) throw new Error("Empty owner claim form unexpectedly passes native required-field validation");
+  results.push({ step: "owner claim business options and required fields", validWhenEmpty: claimValid });
+
+  await visit("/admin", "Admin Dashboard", "#login");
+  await visit("/dealer", "Dealer Dashboard", "#login");
+
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const path of ["/", "/directory.html", "/book.html", "/register.html", "/claim.html"]) {
+    await page.goto(base + path, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(400);
+    const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+    if (dimensions.content > dimensions.viewport + 2) failures.push(path + " horizontal overflow at 320px: " + JSON.stringify(dimensions));
+    results.push({ path, mobile320: dimensions });
+  }
+
+  if (failures.length) throw new Error(failures.join("\n"));
+  console.log(JSON.stringify({ ok: true, results, pageErrors: failures }, null, 2));
+} finally {
+  await browser.close();
+}
