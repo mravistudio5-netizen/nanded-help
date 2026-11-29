@@ -28,6 +28,15 @@ async function visit(path, titlePart, requiredSelector) {
 
 try {
   await visit("/", "Nanded.Help", "#q");
+  const homepagePagination = await page.evaluate(async () => {
+    const first = await (await fetch("/api/businesses?limit=1&offset=0")).json();
+    return { total: first.total, loadMoreExists: !!document.querySelector("#loadMore") };
+  });
+  if (typeof homepagePagination.total !== "number" || !homepagePagination.loadMoreExists) throw new Error("Homepage pagination controls or total count missing: " + JSON.stringify(homepagePagination));
+  const homepageCards = await page.locator("#cards .business").count();
+  if (homepagePagination.total > 0 && homepageCards < 1) throw new Error("Homepage did not render first page of business listings");
+  if (homepagePagination.total > 50 && !(await page.locator("#loadMore").isVisible())) throw new Error("Homepage Load More is not visible when more than 50 listings exist");
+  results.push({ step: "homepage listing pagination", ...homepagePagination, renderedFirstPage: homepageCards });
   await visit("/directory.html", "Nanded Business Directory", "#grid");
   const cards = await page.locator("#grid .card").count();
   if (cards < 1) throw new Error("Directory UI did not render any business cards");
