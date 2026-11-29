@@ -163,6 +163,8 @@ const dealerRoute=async(request,env,url)=>{
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/dealer" || url.pathname === "/dealer/") return env.ASSETS.fetch(new Request(new URL("/dealer.html",url),request));
+    if (url.pathname === "/admin" || url.pathname === "/admin/") return env.ASSETS.fetch(new Request(new URL("/admin.html",url),request));
     if (url.pathname === "/sitemap.xml" && env.DB) {
       const [businesses,categories,talukas]=await Promise.all([
         env.DB.prepare("SELECT slug,updated_at FROM businesses WHERE active=1 AND slug IS NOT NULL AND verification_status NOT IN ('rejected','closed') ORDER BY name").all(),
@@ -175,7 +177,7 @@ export default {
       return new Response(body,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=3600"}});
     }
     if (url.pathname.startsWith("/business/") && env.DB) {
-      const slug=decodeURIComponent(url.pathname.slice(9)).slice(0,120);
+      const slug=decodeURIComponent(url.pathname.slice(10)).slice(0,120);
       const b=await env.DB.prepare("SELECT b.*,c.name_en AS category,t.name_en AS taluka FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id WHERE b.slug=? AND b.active=1 AND b.verification_status NOT IN ('rejected','closed')").bind(slug).first();
       if(!b)return new Response("Business not found",{status:404});
       const title=b.name+" | "+(b.category||"Business")+" in "+(b.taluka||"Nanded")+" | Nanded.Help";
