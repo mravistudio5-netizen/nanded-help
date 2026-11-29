@@ -48,7 +48,8 @@ Use a controlled test listing and test phone numbers. Do not use real customer p
 ## F. Release acceptance
 - [x] GitHub Actions deployment completed successfully.
 - [x] Production smoke tests passed for health, D1, public API, sitemap, policy and claim pages, business profile route, required-field guards and unauthenticated admin/dealer guards.
-- [ ] Manual flows A–D passed.
+- [x] API flows A–D passed with synthetic production records; temporary records are cleaned after each run.
+- [ ] Real-browser UI testing for forms and navigation on desktop/mobile.
 - [ ] Mobile/browser QA passed.
 - [ ] Operator privacy contact and data-retention schedule published.
 - [ ] Legal review completed.
