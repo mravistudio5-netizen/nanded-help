@@ -80,6 +80,10 @@ try {
   }
   results.push({ step: "booking form required fields and categories", validWhenEmpty: bookingValid, providers: providerCards, categoryOptions });
 
+  await visit("/admin.html", "Admin Dashboard", "#loadMoreAdminBusinesses");
+  if (!(await page.locator("#search").count()) || !(await page.locator("#businessPageInfo").count())) throw new Error("Admin business pagination controls missing");
+  results.push({ step: "admin business pagination controls present" });
+
   await visit("/register.html", "Business Register", "#form");
   const registrationValid = await page.locator("#form").evaluate(form => form.checkValidity());
   if (registrationValid) throw new Error("Empty registration form unexpectedly passes native required-field validation");
