@@ -321,11 +321,13 @@ export default {
       const category = (url.searchParams.get("category") || "").trim().slice(0, 80);
       const taluka = (url.searchParams.get("taluka") || "").trim().slice(0, 80);
       const type = (url.searchParams.get("type") || "").trim().slice(0, 40);
+      const status = (url.searchParams.get("status") || "").trim().slice(0, 40);
       const slug = (url.searchParams.get("slug") || "").trim().slice(0, 100);
       const limit = slug ? 1 : Math.min(Math.max(Number(url.searchParams.get("limit") || 50) || 50, 1), 100);
-      const offset = Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0);
+      const offset = slug ? 0 : Math.min(Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0), 1000000);
       const where = ["b.active = 1", "b.verification_status NOT IN ('rejected','closed')"];
       const binds = [];
+      if (status && ["source_listed","official_directory_listed","contact_checked","owner_verified"].includes(status)) { where.push("b.verification_status = ?"); binds.push(status); }
       if (q) {
         where.push("(b.name LIKE ? OR b.description LIKE ? OR b.subcategory LIKE ? OR b.locality LIKE ? OR b.village LIKE ?)");
         const term = `%${q}%`;
@@ -350,7 +352,9 @@ export default {
         LIMIT ? OFFSET ?`;
       try {
         const result = await env.DB.prepare(sql).bind(...binds, limit, offset).all();
-        return json({ businesses: result.results || [], limit, offset }, 200, {
+        const countSql = `SELECT COUNT(*) AS total FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id WHERE ${where.join(" AND ")}`;
+        const count = await env.DB.prepare(countSql).bind(...binds).first();
+        return json({ businesses: result.results || [], total: count?.total || 0, limit, offset, has_more: offset + (result.results || []).length < (count?.total || 0) }, 200, {
           "Cache-Control": "public, max-age=60, s-maxage=300"
         });
       } catch {
