@@ -359,7 +359,9 @@ export default {
           const categoryRows = await env.DB.prepare("SELECT DISTINCT c.name_en AS name FROM businesses b JOIN categories c ON c.id=b.category_id WHERE b.active=1 AND b.business_type='service' AND b.verification_status NOT IN ('rejected','closed') ORDER BY c.name_en").all();
           serviceCategories = (categoryRows.results || []).map(row => row.name).filter(Boolean);
         }
-        return json({ businesses: result.results || [], total: count?.total || 0, limit, offset, has_more: offset + (result.results || []).length < (count?.total || 0), ...(type === "service" ? { service_categories: serviceCategories } : {}) }, 200, {
+        const categoryRows = await env.DB.prepare("SELECT DISTINCT c.name_en AS name FROM businesses b JOIN categories c ON c.id=b.category_id WHERE b.active=1 AND b.verification_status NOT IN ('rejected','closed') ORDER BY c.name_en").all();
+        const categories = (categoryRows.results || []).map(row => row.name).filter(Boolean);
+        return json({ businesses: result.results || [], total: count?.total || 0, limit, offset, has_more: offset + (result.results || []).length < (count?.total || 0), categories, ...(type === "service" ? { service_categories: serviceCategories } : {}) }, 200, {
           "Cache-Control": "public, max-age=60, s-maxage=300"
         });
       } catch {
