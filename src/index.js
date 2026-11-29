@@ -215,6 +215,25 @@ const dealerRoute=async(request,env,url)=>{
  if(!env.DB)return json({error:"Database unavailable."},503);if(!await enforceRateLimit(request,env,"dealer_api",120,60))return json({error:"Too many dealer requests."},429);const dealer=await dealerAuthorized(request,env);if(!dealer)return json({error:"Dealer login invalid, expired or revoked. Admin शी संपर्क करा."},401);
  const path=url.pathname,method=request.method;
  if(method==="GET"&&path==="/api/dealer/me")return json({business:{id:dealer.business_id,name:dealer.business_name}});
+ if(method==="GET"&&path==="/api/dealer/profile"){
+  const p=await env.DB.prepare("SELECT id,name,slug,description,profile_logo,cover_image,gallery_json,services_json FROM businesses WHERE id=?").bind(dealer.business_id).first();
+  if(!p)return json({error:"Business profile not found."},404);
+  let gallery=[],services=[];try{gallery=JSON.parse(p.gallery_json||"[]")}catch{}try{services=JSON.parse(p.services_json||"[]")}catch{}
+  return json({profile:{...p,gallery,services}});
+ }
+ if(method==="PUT"&&path==="/api/dealer/profile"){
+  const len=Number(request.headers.get("Content-Length")||0);if(len>900000)return json({error:"Images एकूण 850 KB पेक्षा कमी ठेवा."},413);
+  const b=await readBody(request);if(!b||typeof b!=="object")return json({error:"Invalid profile data."},400);
+  const validImage=(v,max)=>v===""||v===null||(typeof v==="string"&&v.length<=max&&/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v));
+  const logo=b.profile_logo||"",cover=b.cover_image||"",gallery=Array.isArray(b.gallery)?b.gallery:[];
+  if(!validImage(logo,125000)||!validImage(cover,220000)||gallery.length>4||!gallery.every(x=>validImage(x,180000)))return json({error:"JPG, PNG किंवा WebP images योग्य size मध्ये निवडा."},400);
+  if([logo,cover,...gallery].reduce((n,x)=>n+(x?.length||0),0)>850000)return json({error:"सर्व images मिळून 850 KB पेक्षा कमी ठेवा."},413);
+  const desc=String(b.description||"").trim().slice(0,1400);
+  const services=(Array.isArray(b.services)?b.services:[]).slice(0,12).map(x=>({name:String(x?.name||"").trim().slice(0,90),description:String(x?.description||"").trim().slice(0,220),price:String(x?.price||"").trim().slice(0,40)})).filter(x=>x.name);
+  await env.DB.prepare("UPDATE businesses SET description=?,profile_logo=?,cover_image=?,gallery_json=?,services_json=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(desc,logo,cover,JSON.stringify(gallery),JSON.stringify(services),dealer.business_id).run();
+  await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"dealer_profile_updated","business",dealer.business_id,"Mini website content updated").run();
+  return json({ok:true});
+ }
  if(method==="GET"&&path==="/api/dealer/bookings"){const rows=await env.DB.prepare("SELECT id,customer_name,customer_phone,service_requested,details,service_address,preferred_date,status,created_at,updated_at FROM booking_requests WHERE business_id=? ORDER BY created_at DESC LIMIT 200").bind(dealer.business_id).all();return json({bookings:rows.results||[]});}
  const match=path.match(/^\/api\/dealer\/bookings\/([^/]+)$/);
  if(method==="PATCH"&&match){
@@ -276,11 +295,33 @@ export default {
       const b=await env.DB.prepare("SELECT b.*,c.name_en AS category,t.name_en AS taluka FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id WHERE b.slug=? AND b.active=1 AND b.verification_status NOT IN ('rejected','closed')").bind(slug).first();
       if(!b)return new Response("Business not found",{status:404});
       const title=b.name+" | "+(b.category||"Business")+" in "+(b.taluka||"Nanded")+" | Nanded.Help";
-      const description=(b.description||b.subcategory||b.category||"Local business")+" in "+(b.locality||b.taluka||"Nanded")+". Contact details and listing verification on Nanded.Help.";
-      const canonical="https://nanded.help/business/"+encodeURIComponent(b.slug);
-      const websiteHref=safeHttpUrl(b.website); const actions=(b.phone?'<a class="btn" href="tel:'+htmlEscape(b.phone)+'">Call</a>':'')+(b.whatsapp?'<a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+htmlEscape(String(b.whatsapp).replace(/\D/g,""))+'">WhatsApp</a>':'')+(websiteHref?'<a class="btn" target="_blank" rel="noopener noreferrer" href="'+htmlEscape(websiteHref)+'">Website</a>':'');
-      const body='<section class="hero"><div class="wrap"><p>NANDED DISTRICT · BUSINESS PROFILE</p><h1>'+htmlEscape(b.name)+'</h1><p>'+htmlEscape(b.category||"Local Business")+' · '+htmlEscape(b.taluka||"Nanded")+'</p></div></section><main class="wrap"><h2>Business information</h2><p>'+htmlEscape(b.description||b.subcategory||"Business listing on Nanded.Help.")+'</p><p>'+htmlEscape(b.address||"Address not listed")+'</p><p class="muted">Verification status: '+htmlEscape(b.verification_status.replace(/_/g," "))+'</p>'+actions+'<p class="muted">Public-source information may change. Confirm details directly with the business before visiting or placing an order.</p><p><a class="btn" href="/claim.html">Claim this listing</a> <a class="btn" href="/directory.html">Back to directory</a></p></main>';
-      const schema=JSON.stringify({"@context":"https://schema.org","@type":"LocalBusiness","name":b.name,"description":description,"url":canonical,"telephone":b.phone||undefined,"address":b.address?{"@type":"PostalAddress","streetAddress":b.address,"addressLocality":b.locality||b.taluka||"Nanded","addressRegion":"Maharashtra","addressCountry":"IN"}:undefined}).replace(/</g,"\\u003c");
+      const description=(b.description||b.subcategory||b.category||"Local business")+" in "+(b.locality||b.taluka||"Nanded")+". Services and contact on Nanded.Help.";
+      const canonical="https://nanded.help/business/"+encodeURIComponent(b.slug),websiteHref=safeHttpUrl(b.website);
+      const safeImg=v=>typeof v==="string"&&v.length<=220000&&/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)?v:"";
+      const logo=safeImg(b.profile_logo),cover=safeImg(b.cover_image);
+      let gallery=[],services=[];try{gallery=JSON.parse(b.gallery_json||"[]")}catch{}try{services=JSON.parse(b.services_json||"[]")}catch{}
+      gallery=Array.isArray(gallery)?gallery.map(safeImg).filter(Boolean).slice(0,4):[];
+      services=Array.isArray(services)?services.filter(x=>x&&typeof x.name==="string").slice(0,12):[];
+      const actions=(b.phone?'<a class="btn main" href="tel:'+htmlEscape(b.phone)+'">Call Now</a>':'')+(b.whatsapp?'<a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+htmlEscape(String(b.whatsapp).replace(/\D/g,""))+'">WhatsApp</a>':'')+(websiteHref?'<a class="btn" target="_blank" rel="noopener noreferrer" href="'+htmlEscape(websiteHref)+'">Website</a>':'');
+      const serviceHtml=services.map(x=>'<article class="svc"><h3>'+htmlEscape(x.name)+'</h3>'+(x.description?'<p>'+htmlEscape(x.description)+'</p>':'')+(x.price?'<b>'+htmlEscape(x.price)+'</b>':'')+'</article>').join("");
+      const galleryHtml=gallery.map((x,i)=>'<img loading="lazy" src="'+x+'" alt="'+htmlEscape(b.name)+' photo '+(i+1)+'">').join("");
+      const body='<style>
+      .mini{background:#fff;color:#171717;font-family:Poppins,"Noto Sans Devanagari",sans-serif}.mini *{box-sizing:border-box}
+      .mini .cover{height:300px;background:linear-gradient(110deg,#171717,#333);position:relative;display:flex;align-items:end;overflow:hidden;color:#fff}
+      .mini .cover>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.42}.mini .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080808dd,#08080855)}
+      .mini .intro{position:relative;z-index:1;max-width:1100px;width:100%;margin:auto;padding:35px 22px;display:flex;align-items:center;gap:20px}
+      .mini .logo{width:100px;height:100px;object-fit:cover;border-radius:20px;border:4px solid #fff;background:#fff;box-shadow:0 12px 28px #0005}
+      .mini .eyebrow{color:#ffb078;font-size:11px;font-weight:700;letter-spacing:.12em}.mini h1{font-size:clamp(28px,5vw,44px);color:#fff;margin:8px 0}.mini .subtitle{color:#eee;margin:0}
+      .mini main{max-width:1100px;margin:auto;padding:28px 22px 55px}.mini .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+      .mini .btn{display:inline-flex;padding:12px 18px;border:1px solid #e96812;border-radius:10px;text-decoration:none;color:#a8440b;background:#fff7f1;font-weight:700}.mini .btn.main{background:linear-gradient(145deg,#f47b25,#d9570b);color:#fff;box-shadow:0 4px 0 #a84008}
+      .mini .columns{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.mini .panel,.mini .svc{background:rgba(255,255,255,.88);border:1px solid #f0dfd3;border-radius:18px;padding:21px;box-shadow:8px 9px 22px #1717170a,-5px -5px 15px #fff;backdrop-filter:blur(12px)}
+      .mini h2{font-size:20px;color:#171717;margin:0 0 12px}.mini p{color:#4d4d4d;line-height:1.8}.mini .contact{padding:11px 13px;margin:8px 0;background:#fff8f3;border:1px solid #f4e2d5;border-radius:10px;color:#333}.mini .contact b{display:block;color:#b84908;font-size:11px}
+      .mini .services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.mini .svc h3{margin:0;color:#171717;font-size:15px}.mini .svc p{font-size:13px;margin:8px 0}.mini .svc b{color:#d9570b}
+      .mini .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}.mini .gallery img{width:100%;height:175px;object-fit:cover;border-radius:14px;border:1px solid #eee;box-shadow:0 8px 20px #0001}
+      .mini .muted{color:#666;font-size:12px;margin-top:18px}.mini .manage{padding:14px;border-radius:12px;background:#fff5ed;color:#8c3d12;font-size:12px;margin-top:22px}
+      @media(max-width:700px){.mini .cover{height:280px}.mini .intro{align-items:flex-start;flex-direction:column;padding:25px 17px}.mini .logo{width:78px;height:78px}.mini main{padding:20px 14px 40px}.mini .columns{grid-template-columns:1fr}.mini .services{grid-template-columns:1fr 1fr}.mini .gallery{grid-template-columns:1fr 1fr}.mini .gallery img{height:135px}}
+      </style><div class="mini"><section class="cover">'+(cover?'<img class="bg" src="'+cover+'" alt="">':'')+'<div class="intro">'+(logo?'<img class="logo" src="'+logo+'" alt="'+htmlEscape(b.name)+' logo">':'')+'<div><div class="eyebrow">NANDED DISTRICT · BUSINESS PROFILE</div><h1>'+htmlEscape(b.name)+'</h1><p class="subtitle">'+htmlEscape(b.category||"Local Business")+' · '+htmlEscape(b.taluka||"Nanded")+'</p></div></div></section><main><div class="actions">'+actions+'</div><div class="columns"><section class="panel"><h2>About the Business</h2><p>'+htmlEscape(b.description||b.subcategory||"Welcome to "+b.name+". Contact us for more information.")+'</p><div class="muted">Listing status: '+htmlEscape(b.verification_status.replace(/_/g," "))+'</div></section><aside class="panel"><h2>Contact & Location</h2><div class="contact"><b>Address</b>'+htmlEscape(b.address||"Address not listed")+'</div>'+(b.phone?'<div class="contact"><b>Phone</b>'+htmlEscape(b.phone)+'</div>':'')+(websiteHref?'<div class="contact"><b>Website</b>'+htmlEscape(websiteHref.replace(/^https?:\/\//,""))+'</div>':'')+'</aside></div>'+(services.length?'<section style="margin-top:28px"><h2>Our Services & Products</h2><div class="services">'+serviceHtml+'</div></section>':'')+(galleryHtml?'<section style="margin-top:28px"><h2>Shop Photos & Gallery</h2><div class="gallery">'+galleryHtml+'</div></section>':'')+'<div class="manage">व्यवसाय मालक Dealer Dashboard मधून Logo, Cover Photo, Gallery आणि Services स्वतः update करू शकतात.</div><p class="muted">Public-source information may change. Confirm details directly with the business.</p><p><a class="btn" href="/claim.html">Claim this listing</a> <a class="btn" href="/directory.html">Back to directory</a></p></main></div>';
+      const schema=JSON.stringify({"@context":"https://schema.org","@type":"LocalBusiness","name":b.name,"description":description,"url":canonical,"telephone":b.phone||undefined,"image":gallery.length?gallery:logo||undefined,"address":b.address?{"@type":"PostalAddress","streetAddress":b.address,"addressLocality":b.locality||b.taluka||"Nanded","addressRegion":"Maharashtra","addressCountry":"IN"}:undefined}).replace(/</g,"\\u003c");
       return htmlPage(title,description,canonical,body,schema);
     }
     if ((url.pathname.startsWith("/category/")||url.pathname.startsWith("/taluka/")) && env.DB) {
