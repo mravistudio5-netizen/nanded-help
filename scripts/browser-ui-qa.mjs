@@ -57,6 +57,12 @@ try {
   await visit("/register.html", "Business Register", "#form");
   const registrationValid = await page.locator("#form").evaluate(form => form.checkValidity());
   if (registrationValid) throw new Error("Empty registration form unexpectedly passes native required-field validation");
+  const websiteInput = page.locator('#form input[name="website"]');
+  if (await websiteInput.getAttribute("type") !== "text") throw new Error("Website field should accept a plain domain, not require URL scheme");
+  await websiteInput.fill("www.example.com");
+  if (await websiteInput.inputValue() !== "www.example.com") throw new Error("Website field altered a plain domain");
+  results.push({ step: "website accepts plain domain without https", value: await websiteInput.inputValue() });
+  await websiteInput.fill("");
   const consentRequired = await page.locator('#form input[name="privacy_consent"]').evaluate(el => el.required);
   if (!consentRequired) throw new Error("Registration privacy consent is not required");
   results.push({ step: "registration required fields and consent", validWhenEmpty: registrationValid, consentRequired });
