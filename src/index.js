@@ -73,8 +73,18 @@ const adminRoute = async (request, env, url) => {
     if (!body || !statuses.includes(body.verification_status)) return json({ error: "Invalid verification status." }, 400);
     if (body.verification_status === "owner_verified") return json({ error: "Owner Verified status फक्त approved owner claim नंतरच दिला जाऊ शकतो." }, 409);
     const id = decodeURIComponent(businessMatch[1]);
-    const active = ["rejected","closed"].includes(body.verification_status) ? 0 : 1;
-    const result = await env.DB.prepare("UPDATE businesses SET verification_status=?, active=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(body.verification_status, active, id).run();
+    const current = await env.DB.prepare("SELECT verification_status,active FROM businesses WHERE id=?").bind(id).first();
+    if (!current) return json({ error: "Business not found." }, 404);
+    const next = body.verification_status;
+    const terminal = ["rejected","closed"].includes(current.verification_status);
+    if (current.verification_status === "owner_verified" && ["source_listed","official_directory_listed","contact_checked"].includes(next)) {
+      return json({ error: "Owner Verified status downgrade करण्यासाठी approved claim review प्रक्रिया आवश्यक आहे." }, 409);
+    }
+    if (terminal && !["source_listed","rejected","closed"].includes(next)) {
+      return json({ error: "Rejected किंवा Closed listing फक्त Source Listed म्हणून restore करता येईल." }, 409);
+    }
+    const active = ["rejected","closed"].includes(next) ? 0 : 1;
+    const result = await env.DB.prepare("UPDATE businesses SET verification_status=?, active=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(next, active, id).run();
     if (!result.meta?.changes) return json({ error: "Business not found." }, 404);
     await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"business_status_changed","business",id,body.note || body.verification_status).run();
     return json({ ok: true, id, verification_status: body.verification_status, active });
