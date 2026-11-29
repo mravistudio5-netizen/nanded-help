@@ -181,7 +181,7 @@ export default {
       const title=b.name+" | "+(b.category||"Business")+" in "+(b.taluka||"Nanded")+" | Nanded.Help";
       const description=(b.description||b.subcategory||b.category||"Local business")+" in "+(b.locality||b.taluka||"Nanded")+". Contact details and listing verification on Nanded.Help.";
       const canonical="https://nanded.help/business/"+encodeURIComponent(b.slug);
-      const actions=(b.phone?'<a class="btn" href="tel:'+htmlEscape(b.phone)+'">Call</a>':'')+(b.whatsapp?'<a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+htmlEscape(String(b.whatsapp).replace(/\\D/g,""))+'">WhatsApp</a>':'')+(b.website?'<a class="btn" target="_blank" rel="noopener" href="'+htmlEscape(b.website)+'">Website</a>':'');
+      const actions=(b.phone?'<a class="btn" href="tel:'+htmlEscape(b.phone)+'">Call</a>':'')+(b.whatsapp?'<a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+htmlEscape(String(b.whatsapp).replace(/\D/g,""))+'">WhatsApp</a>':'')+(b.website?'<a class="btn" target="_blank" rel="noopener" href="'+htmlEscape(b.website)+'">Website</a>':'');
       const body='<section class="hero"><div class="wrap"><p>NANDED DISTRICT · BUSINESS PROFILE</p><h1>'+htmlEscape(b.name)+'</h1><p>'+htmlEscape(b.category||"Local Business")+' · '+htmlEscape(b.taluka||"Nanded")+'</p></div></section><main class="wrap"><h2>Business information</h2><p>'+htmlEscape(b.description||b.subcategory||"Business listing on Nanded.Help.")+'</p><p>'+htmlEscape(b.address||"Address not listed")+'</p><p class="muted">Verification status: '+htmlEscape(b.verification_status.replace(/_/g," "))+'</p>'+actions+'<p class="muted">Public-source information may change. Confirm details directly with the business before visiting or placing an order.</p><p><a class="btn" href="/claim.html">Claim this listing</a> <a class="btn" href="/directory.html">Back to directory</a></p></main>';
       const schema=JSON.stringify({"@context":"https://schema.org","@type":"LocalBusiness","name":b.name,"description":description,"url":canonical,"telephone":b.phone||undefined,"address":b.address?{"@type":"PostalAddress","streetAddress":b.address,"addressLocality":b.locality||b.taluka||"Nanded","addressRegion":"Maharashtra","addressCountry":"IN"}:undefined}).replace(/</g,"\\u003c");
       return htmlPage(title,description,canonical,body,schema);
@@ -229,8 +229,8 @@ export default {
       if (!await enforceRateLimit(request,env,"provider_claim",3,3600)) return json({error:"खूप प्रयत्न झाले. कृपया काही वेळाने पुन्हा प्रयत्न करा."},429);
       const b=await readBody(request);
       if (!b || b.privacy_consent!==true || !["business_id","claimant_name","phone"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा आणि Privacy Consent द्या."},400);
-      const phone=b.phone.trim().replace(/[\\s()-]/g,"");
-      if (!/^\\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
+      const phone=b.phone.trim().replace(/[\s()-]/g,"");
+      if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
       const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND active=1 AND verification_status NOT IN ('rejected','closed')").bind(b.business_id).first();
       if(!business)return json({error:"Business listing उपलब्ध नाही."},404);
       const existing=await env.DB.prepare("SELECT id FROM provider_claims WHERE business_id=? AND phone=? AND status='pending'").bind(b.business_id,phone).first();
