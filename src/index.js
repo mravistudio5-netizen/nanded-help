@@ -45,6 +45,7 @@ const claimStatuses = ["pending","approved","rejected"];
 const registrationStatuses = ["pending","approved","rejected"];
 const adminRoute = async (request, env, url) => {
   if (!env.DB) return json({ error: "Database unavailable." }, 503);
+  if (!await enforceRateLimit(request,env,"admin_api",120,60)) return json({error:"Too many admin requests."},429);
   if (!await adminAuthorized(request, env)) return json({ error: "Unauthorized." }, 401);
   const method = request.method;
   const path = url.pathname;
@@ -150,7 +151,7 @@ const adminRoute = async (request, env, url) => {
 
 
 const dealerRoute=async(request,env,url)=>{
- if(!env.DB)return json({error:"Database unavailable."},503);const dealer=await dealerAuthorized(request,env);if(!dealer)return json({error:"Dealer login invalid, expired or revoked. Admin शी संपर्क करा."},401);
+ if(!env.DB)return json({error:"Database unavailable."},503);if(!await enforceRateLimit(request,env,"dealer_api",120,60))return json({error:"Too many dealer requests."},429);const dealer=await dealerAuthorized(request,env);if(!dealer)return json({error:"Dealer login invalid, expired or revoked. Admin शी संपर्क करा."},401);
  const path=url.pathname,method=request.method;
  if(method==="GET"&&path==="/api/dealer/me")return json({business:{id:dealer.business_id,name:dealer.business_name}});
  if(method==="GET"&&path==="/api/dealer/bookings"){const rows=await env.DB.prepare("SELECT id,customer_name,customer_phone,service_requested,details,service_address,preferred_date,status,created_at,updated_at FROM booking_requests WHERE business_id=? ORDER BY created_at DESC LIMIT 200").bind(dealer.business_id).all();return json({bookings:rows.results||[]});}
