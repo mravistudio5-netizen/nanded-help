@@ -135,6 +135,27 @@ const adminRoute = async (request, env, url) => {
     return json({ ok: true, id, status: body.status });
   }
 
+  if (method === "POST" && path === "/api/admin/business-import") {
+    const body=await readBody(request), rows=body?.rows;
+    if(!Array.isArray(rows)||!rows.length||rows.length>100)return json({error:"एकावेळी 1 ते 100 CSV rows import करा."},400);
+    let imported=0,duplicates=0,invalid=0;
+    for(const row of rows){
+      const name=String(row.name||"").trim().slice(0,150),category=String(row.category_id||"").trim(),taluka=String(row.taluka_id||"").trim(),address=String(row.address||"").trim().slice(0,500);
+      if(!name||!category||!taluka||!address){invalid++;continue;}
+      const phone=String(row.phone||"").trim().replace(/[\\s()-]/g,""),whatsapp=String(row.whatsapp||"").trim().replace(/[\\s()-]/g,"");
+      if((phone&&!/^\\+?[0-9]{10,13}$/.test(phone))||(whatsapp&&!/^\\+?[0-9]{10,15}$/.test(whatsapp))){invalid++;continue;}
+      const duplicate=phone?await env.DB.prepare("SELECT id FROM businesses WHERE phone=? LIMIT 1").bind(phone).first():await env.DB.prepare("SELECT id FROM businesses WHERE lower(name)=lower(?) AND lower(COALESCE(address,''))=lower(?) LIMIT 1").bind(name,address).first();
+      if(duplicate){duplicates++;continue;}
+      const id=crypto.randomUUID(),slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,55)+"-"+id.slice(0,8);
+      try{
+        await env.DB.prepare("INSERT INTO businesses (id,name,slug,category_id,subcategory,business_type,description,phone,whatsapp,website,address,locality,taluka_id,source_name,source_url,source_checked_at,verification_status,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'source_listed',1)")
+          .bind(id,name,slug,category,String(row.subcategory||"").slice(0,120)||null,row.business_type==="service"?"service":"business",String(row.description||"").slice(0,1000)||null,phone||null,whatsapp||null,String(row.website||"").slice(0,250)||null,address,String(row.locality||"").slice(0,120)||null,taluka,String(row.source_name||"Admin CSV import").slice(0,120),String(row.source_url||"").slice(0,500)||null,String(row.source_checked_at||new Date().toISOString().slice(0,10)).slice(0,10)).run();
+        imported++;
+      }catch{invalid++;}
+    }
+    await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"business_csv_import","business",null,JSON.stringify({imported,duplicates,invalid})).run();
+    return json({ok:true,imported,duplicates,invalid});
+  }
   const dealerAccessMatch=path.match(/^\/api\/admin\/dealers\/([^/]+)\/access$/);
   if(dealerAccessMatch&&method==="POST"){
     const businessId=decodeURIComponent(dealerAccessMatch[1]), business=await env.DB.prepare("SELECT id,name,verification_status,active FROM businesses WHERE id=?").bind(businessId).first();
