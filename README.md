@@ -98,3 +98,50 @@ Before live launch implement and test customer/provider/admin authentication, ro
 ## Secrets
 
 Never commit Cloudflare API tokens, database secrets, admin tokens, OTP keys, service-role keys, customer data or `.env` files. Store secrets only in Cloudflare encrypted environment variables.
+## Dealer Inquiry System
+
+The dealer inquiry module is implemented in the Worker and D1:
+
+- Dealer portal: `/dealer`
+- Admin issues a dealer-specific access key from **Admin → Businesses → Create Dealer Login**. The business must be active and `owner_verified`.
+- Share the generated key privately with the verified business owner. It is shown only once; generating another key revokes the previous active key.
+- Dealer keys are stored as SHA-256 hashes in `dealer_access_tokens`, expire after 365 days, and can be revoked by issuing a replacement or using the admin revoke endpoint.
+- Dealers can see and update only bookings belonging to their own `business_id`.
+- Booking records remain in the existing `booking_requests` table. WhatsApp delivery attempts are recorded in `booking_notification_logs`.
+
+### WhatsApp Cloud API setup
+
+WhatsApp notifications are optional until valid Meta WhatsApp Cloud API credentials and an approved template are configured. The booking itself is still saved even if WhatsApp is not configured or the provider rejects a message.
+
+Create and get approval for a WhatsApp message template with **six body parameters in this exact order**:
+
+1. Business name
+2. Customer name
+3. Customer mobile number
+4. Service requested
+5. Service address
+6. Preferred date
+
+Example English template body:
+
+```text
+New Nanded.Help booking for {{1}}.
+Customer: {{2}}
+Mobile: {{3}}
+Service: {{4}}
+Address: {{5}}
+Preferred date: {{6}}
+Please contact the customer.
+```
+
+Add these GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**:
+
+- `WHATSAPP_ACCESS_TOKEN` — Meta permanent/system-user access token with WhatsApp messaging permission
+- `WHATSAPP_PHONE_NUMBER_ID` — WhatsApp Business phone number ID used by the Cloud API
+- `WHATSAPP_TEMPLATE_NAME` — exact approved template name
+- `WHATSAPP_TEMPLATE_LANG` — exact template language code, e.g. `en_US`
+- `WHATSAPP_GRAPH_VERSION` — a currently supported Graph API version, e.g. the version configured for your Meta app
+
+After saving the secrets, run the **Deploy Nanded.Help to Cloudflare Workers** workflow again. Never paste these secrets into chat, source files, or a public Google Sheet.
+
+Use a business WhatsApp number that the owner has authorized for receiving these booking notifications. Confirm the number and template approval before treating notifications as live.
