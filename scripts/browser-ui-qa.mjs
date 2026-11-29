@@ -37,7 +37,22 @@ try {
   const bookingValid = await page.locator("#form").evaluate(form => form.checkValidity());
   if (bookingValid) throw new Error("Empty booking form unexpectedly passes native required-field validation");
   const providerCards = await page.locator("#list .card").count();
-  results.push({ step: "booking form required fields", validWhenEmpty: bookingValid, providers: providerCards });
+  const categoryOptions = await page.locator("#categorySelect option").count();
+  if (categoryOptions < 1) throw new Error("Service category selector did not render");
+  if (providerCards > 0) {
+    const firstCard = page.locator("#list .card").first();
+    const contactButton = firstCard.locator("[data-contact]");
+    await contactButton.click();
+    if (!(await firstCard.locator(".contact-panel").isVisible())) throw new Error("Book Service did not reveal provider contact panel");
+    const providerId = await firstCard.getAttribute("data-provider-card");
+    const providerLink = await page.locator("#list .card").first().locator(".contact-panel a[href^='tel:']").count();
+    const whatsappLinks = await firstCard.locator(".contact-panel a[href*='wa.me/']").count();
+    results.push({ step: "provider contact panel", providerId, callLinks: providerLink, whatsappLinks });
+    await page.goto(base + "/book.html?provider=" + encodeURIComponent(providerId), { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(500);
+    if (!(await page.locator("#list .card").first().locator(".contact-panel").isVisible())) throw new Error("Homepage Book Service deep link did not auto-open provider contact");
+  }
+  results.push({ step: "booking form required fields and categories", validWhenEmpty: bookingValid, providers: providerCards, categoryOptions });
 
   await visit("/register.html", "Business Register", "#form");
   const registrationValid = await page.locator("#form").evaluate(form => form.checkValidity());
