@@ -141,3 +141,18 @@ body:has(.login) .login .muted{color:#666!important}
 @media(hover:hover) and (pointer:fine){.category:hover,.provider-card:hover,.card:hover,.panel:hover{transform:translateY(-7px) perspective(900px) rotateX(2deg) rotateY(-1deg)!important}}
 @media(max-width:700px){.hero{background:radial-gradient(ellipse at 70% 70%,#e9681238,transparent 40%),linear-gradient(145deg,#050505,#1a100a)!important}.hero-art{animation-duration:9s}.category,.provider-card,.card{transform:none!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Contrast correction: homepage emergency section */
+#emergency.emergency{background:linear-gradient(135deg,#080808,#17110d)!important;border-top:1px solid #e9681244!important;border-bottom:1px solid #e9681244!important;color:#fff!important}
+#emergency .section-head h2{color:#fff!important;text-shadow:none!important}
+#emergency .section-head p{color:#c7c7c7!important}
+#emergency .section-kicker{color:#ffad68!important}
+#emergency .emergency-card,#emergency .emergency-card.urgent{background:linear-gradient(145deg,#202020,#141414)!important;border:1px solid #ffffff22!important;color:#fff!important;box-shadow:0 12px 28px #0008,inset 0 1px #ffffff0b!important}
+#emergency .emergency-card.urgent{border:1px solid #ff7628!important;box-shadow:0 12px 28px #0008,0 0 0 1px #ff762833!important}
+#emergency .emergency-card b{color:#fff!important}
+#emergency .emergency-card small{color:#c4c4c4!important}
+#emergency .emergency-card a{color:#ff8b38!important}
+#emergency .emergency-card .e-icon{background:#ff791b20!important;color:#ff9b50!important;border:1px solid #ff8b3833!important}
+#emergency .emergency-note{color:#c7c7c7!important}
+#emergency .emergency-sources a{color:#ffad68!important}
