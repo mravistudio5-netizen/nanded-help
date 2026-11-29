@@ -30,9 +30,10 @@ try {
   await visit("/", "Nanded.Help", "#q");
   const homepagePagination = await page.evaluate(async () => {
     const first = await (await fetch("/api/businesses?limit=1&offset=0")).json();
-    return { total: first.total, loadMoreExists: !!document.querySelector("#loadMore") };
+    return { total: first.total, categoryCount: first.categories?.length, renderedCategoryCount: document.querySelectorAll("#filterCat option").length, categoryCards: document.querySelectorAll("#cats [data-cat]").length, loadMoreExists: !!document.querySelector("#loadMore") };
   });
   if (typeof homepagePagination.total !== "number" || !homepagePagination.loadMoreExists) throw new Error("Homepage pagination controls or total count missing: " + JSON.stringify(homepagePagination));
+  if (typeof homepagePagination.categoryCount !== "number" || homepagePagination.renderedCategoryCount < homepagePagination.categoryCount + 1 || homepagePagination.categoryCards < homepagePagination.categoryCount + 1) throw new Error("Homepage category filters do not match live business categories: " + JSON.stringify(homepagePagination));
   const homepageCards = await page.locator("#cards .business").count();
   if (homepagePagination.total > 0 && homepageCards < 1) throw new Error("Homepage did not render first page of business listings");
   if (homepagePagination.total > 50 && !(await page.locator("#loadMore").isVisible())) throw new Error("Homepage Load More is not visible when more than 50 listings exist");
