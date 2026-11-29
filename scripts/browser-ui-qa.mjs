@@ -31,6 +31,13 @@ try {
   await visit("/directory.html", "Nanded Business Directory", "#grid");
   const cards = await page.locator("#grid .card").count();
   if (cards < 1) throw new Error("Directory UI did not render any business cards");
+  const directoryApi = await page.evaluate(async () => {
+    const first = await (await fetch("/api/businesses?limit=1&offset=0")).json();
+    const second = first.total > 1 ? await (await fetch("/api/businesses?limit=1&offset=1")).json() : { businesses: [] };
+    return { total: first.total, firstCount: first.businesses?.length || 0, secondCount: second.businesses?.length || 0, distinctPages: first.total <= 1 || first.businesses?.[0]?.id !== second.businesses?.[0]?.id, hasMore: first.has_more };
+  });
+  if (typeof directoryApi.total !== "number" || directoryApi.firstCount !== 1 || !directoryApi.distinctPages) throw new Error("Directory API pagination failed: " + JSON.stringify(directoryApi));
+  results.push({ step: "directory API pagination and total count", ...directoryApi });
   results.push({ step: "directory cards rendered", count: cards });
 
   await visit("/book.html", "Book a Service", "#form");
