@@ -13,6 +13,9 @@ database_name = "nanded-help-db"
 database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
+[triggers]
+crons = ["17 3 * * *"]
+
 [vars]
 APP_ENV = "production"
 PUBLIC_SITE_URL = "https://nanded.help"
