@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /dealer
+Disallow: /api/
+Sitemap: https://nanded.help/sitemap.xml
