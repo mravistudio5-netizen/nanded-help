@@ -76,7 +76,7 @@ function renderRegistrations(){
  $("#thead").innerHTML=`<tr><th>Business details</th><th>Owner / Contact</th><th>Category / Location</th><th>Submitted</th><th>Actions</th></tr>`;
  $("#tbody").innerHTML=registrations.map(x=>{
   const phone=String(x.phone||"").replace(/[^+0-9]/g,"");
-  const wa=String(x.whatsapp||"").replace(/\\D/g,"");
+  const wa=String(x.whatsapp||"").replace(/\D/g,"");
   const website=x.website&&/^https:\/\//i.test(x.website)?x.website:"";
   return `<tr>
    <td><div class="name">${esc(x.business_name)}</div><div class="small">${esc(x.business_type)} · ${esc(x.service_name||"")}</div><div class="small">${esc(x.address)} · ${esc(x.locality||"")}</div><div class="small">${esc(x.description||"")}</div>${website?`<div class="small"><a href="${esc(website)}" target="_blank" rel="noopener noreferrer">Open website</a></div>`:""}</td>
