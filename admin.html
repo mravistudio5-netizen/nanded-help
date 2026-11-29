@@ -60,7 +60,7 @@ function renderRegistrations(){
   <td>${esc(x.owner_name||"—")}<div class="small">${esc(x.phone)}</div></td>
   <td>${esc(x.category_id)}<div class="small">${esc(x.taluka_id)} · ${esc(x.locality||"")}</div></td>
   <td>${esc(x.created_at)}</td>
-  <td><div class="actions"><button class="btn primary" data-registration="${esc(x.id)}" data-status="approved">Approve &amp; Publish</button><button class="btn light" data-registration="${esc(x.id)}" data-status="rejected">Reject</button></div></td>
+  <td><div class="actions"><button class="btn primary" data-registration="${esc(x.id)}" data-status="approved">Approve &amp; Publish (unverified)</button><button class="btn light" data-registration="${esc(x.id)}" data-status="rejected">Reject</button></div></td>
  </tr>`).join("")||'<tr><td colspan="5">No registration requests yet.</td></tr>';
 }
 function renderClaims(){$("#thead").innerHTML="<tr><th>Claimant</th><th>Business</th><th>Phone</th><th>Proof note</th><th>Actions</th></tr>";$("#tbody").innerHTML=claims.map(x=>'<tr><td>'+esc(x.claimant_name)+'</td><td>'+esc(x.business_name||x.business_id)+'</td><td>'+esc(x.phone)+'</td><td>'+esc(x.proof_note||"—")+'</td><td><div class="actions"><button class="btn primary" data-claim="'+esc(x.id)+'" data-status="approved">Approve</button><button class="btn light" data-claim="'+esc(x.id)+'" data-status="rejected">Reject</button></div></td></tr>').join("")||'<tr><td colspan="5">No claims yet.</td></tr>'}
