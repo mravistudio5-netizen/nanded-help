@@ -93,11 +93,14 @@ jobs:
           set -euo pipefail
           BASE="https://nanded-help.mravistudio5.workers.dev"
           curl --fail --silent --show-error "$BASE/api/health" | jq -e '.ok == true and .database == "connected"'
-          curl --fail --silent --show-error "$BASE/api/businesses?limit=1" | jq -e '.businesses | length > 0'
-          curl --fail --silent --show-error "$BASE/sitemap.xml" | grep -q '<urlset'
-          for path in /robots.txt /privacy.html /terms.html /claim.html /dealer /admin /business/hotel-florence-nanded; do
-            code=$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE$path")
-            if [ "$code" != "200" ]; then echo "Smoke test failed: $path returned $code"; exit 1; fi
+          BUSINESS_JSON=$(curl --fail --silent --show-error "$BASE/api/businesses?limit=1")
+          echo "$BUSINESS_JSON" | jq -e '.businesses | length > 0'
+          BUSINESS_SLUG=$(echo "$BUSINESS_JSON" | jq -r '.businesses[0].slug // empty')
+          if [ -z "$BUSINESS_SLUG" ]; then echo "Business API returned no slug for profile smoke test"; exit 1; fi
+          curl --location --fail --silent --show-error "$BASE/sitemap.xml" | grep -q '<urlset'
+          for path in /robots.txt /privacy.html /terms.html /claim.html /dealer /admin "/business/$BUSINESS_SLUG"; do
+            code=$(curl --location --silent --output /dev/null --write-out '%{http_code}' "$BASE$path")
+            if [ "$code" != "200" ]; then echo "Smoke test failed: $path returned final HTTP $code"; exit 1; fi
           done
           for path in /api/bookings /api/business-registrations /api/provider-claims; do
             code=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST "$BASE$path" -H 'Content-Type: application/json' --data '{}')
