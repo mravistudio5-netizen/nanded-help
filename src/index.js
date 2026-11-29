@@ -21,6 +21,13 @@ const adminAuthorized = async (request, env) => {
 };
 
 const sha256 = async value => { const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)); return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join(""); };
+const enforceRateLimit = async (request,env,scope,maxHits,windowSeconds) => {
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown";
+ const key=await sha256(scope+":"+ip);
+ const now=Math.floor(Date.now()/1000),windowStart=Math.floor(now/windowSeconds)*windowSeconds;
+ const row=await env.DB.prepare("INSERT INTO api_rate_limits (key_hash,window_start,hits) VALUES (?,?,1) ON CONFLICT(key_hash) DO UPDATE SET hits=CASE WHEN api_rate_limits.window_start < excluded.window_start THEN 1 ELSE api_rate_limits.hits+1 END,window_start=MAX(api_rate_limits.window_start,excluded.window_start) RETURNING hits").bind(key,windowStart).first();
+ return (row?.hits||0)<=maxHits;
+};
 const dealerAuthorized = async (request,env) => {
  const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim(); if(!token||token.length>200)return null;
  const row=await env.DB.prepare("SELECT dat.id AS access_id,dat.business_id,b.name AS business_name FROM dealer_access_tokens dat JOIN businesses b ON b.id=dat.business_id WHERE dat.token_hash=? AND dat.active=1 AND (dat.expires_at IS NULL OR dat.expires_at>CURRENT_TIMESTAMP) AND b.active=1 AND b.verification_status='owner_verified'").bind(await sha256(token)).first();
@@ -165,27 +172,46 @@ export default {
 
     if (url.pathname === "/api/business-registrations" && request.method === "POST") {
       if (!env.DB) return json({error:"Database unavailable."},503);
+      if (!await enforceRateLimit(request,env,"registration",3,3600)) return json({error:"खूप प्रयत्न झाले. कृपया काही वेळाने पुन्हा प्रयत्न करा."},429);
       const b=await readBody(request), clean=v=>String(v||"").trim().slice(0,500);
-      if (!b || !["business_name","category_id","phone","address","taluka_id"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा."},400);
+      if (!b || b.privacy_consent!==true || !["business_name","category_id","phone","address","taluka_id"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा आणि Privacy Consent द्या."},400);
       const phone=clean(b.phone).replace(/[\s()-]/g,"");
       if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
       try {
         const id=crypto.randomUUID();
-        await env.DB.prepare("INSERT INTO business_registration_requests (id,business_name,category_id,business_type,service_name,phone,whatsapp,website,address,locality,taluka_id,description,owner_name,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')")
+        await env.DB.prepare("undefined")
           .bind(id,clean(b.business_name),clean(b.category_id),b.business_type==="service"?"service":"business",clean(b.service_name),phone,clean(b.whatsapp),clean(b.website),clean(b.address),clean(b.locality),clean(b.taluka_id),clean(b.description),clean(b.owner_name)).run();
+        await env.DB.prepare("UPDATE business_registration_requests SET privacy_consent_at=CURRENT_TIMESTAMP,privacy_version='2026-11-29' WHERE id=?").bind(id).run();
         return json({ok:true,id},201);
       } catch { return json({error:"नोंदणी जतन झाली नाही. Category आणि Taluka तपासा."},400); }
     }
+    if (url.pathname === "/api/provider-claims" && request.method === "POST") {
+      if (!env.DB) return json({error:"Database unavailable."},503);
+      if (!await enforceRateLimit(request,env,"provider_claim",3,3600)) return json({error:"खूप प्रयत्न झाले. कृपया काही वेळाने पुन्हा प्रयत्न करा."},429);
+      const b=await readBody(request);
+      if (!b || b.privacy_consent!==true || !["business_id","claimant_name","phone"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा आणि Privacy Consent द्या."},400);
+      const phone=b.phone.trim().replace(/[\\s()-]/g,"");
+      if (!/^\\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
+      const business=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND active=1 AND verification_status NOT IN ('rejected','closed')").bind(b.business_id).first();
+      if(!business)return json({error:"Business listing उपलब्ध नाही."},404);
+      const existing=await env.DB.prepare("SELECT id FROM provider_claims WHERE business_id=? AND phone=? AND status='pending'").bind(b.business_id,phone).first();
+      if(existing)return json({error:"या नंबरवरून claim आधीच pending आहे."},409);
+      const id=crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO provider_claims (id,business_id,claimant_name,phone,proof_note,status,privacy_consent_at,privacy_version) VALUES (?,?,?,?,?,'pending',CURRENT_TIMESTAMP,'2026-11-29')").bind(id,b.business_id,b.claimant_name.trim().slice(0,120),phone,String(b.proof_note||"").trim().slice(0,1000)).run();
+      return json({ok:true,id,status:"pending"},201);
+    }
     if (url.pathname === "/api/bookings" && request.method === "POST") {
       if (!env.DB) return json({error:"Database unavailable."},503);
+      if (!await enforceRateLimit(request,env,"booking",5,3600)) return json({error:"खूप booking प्रयत्न झाले. कृपया काही वेळाने पुन्हा प्रयत्न करा."},429);
       const b=await readBody(request);
-      if (!b || !["business_id","customer_name","customer_phone","service_requested"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा."},400);
+      if (!b || b.privacy_consent!==true || !["business_id","customer_name","customer_phone","service_requested"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा आणि Privacy Consent द्या."},400);
       const phone=b.customer_phone.trim().replace(/[\s()-]/g,"");
       if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
       const found=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND active=1 AND verification_status NOT IN ('rejected','closed')").bind(b.business_id).first();
       if (!found) return json({error:"Provider उपलब्ध नाही."},404);
       const id=crypto.randomUUID(), booking={id,business_id:b.business_id,customer_name:b.customer_name.trim().slice(0,120),customer_phone:phone,service_requested:b.service_requested.trim().slice(0,160),details:String(b.details||"").trim().slice(0,1000),service_address:String(b.service_address||"").trim().slice(0,500),preferred_date:String(b.preferred_date||"").slice(0,10)||null};
-      await env.DB.prepare("INSERT INTO booking_requests (id,business_id,customer_name,customer_phone,service_requested,details,service_address,preferred_date) VALUES (?,?,?,?,?,?,?,?)").bind(id,booking.business_id,booking.customer_name,booking.customer_phone,booking.service_requested,booking.details,booking.service_address,booking.preferred_date).run();
+      await env.DB.prepare("undefined").bind(id,booking.business_id,booking.customer_name,booking.customer_phone,booking.service_requested,booking.details,booking.service_address,booking.preferred_date).run();
+      await env.DB.prepare("UPDATE booking_requests SET privacy_consent_at=CURRENT_TIMESTAMP,privacy_version='2026-11-29' WHERE id=?").bind(id).run();
       return json({ok:true,id},201);
     }
     if (url.pathname === "/api/businesses") {
@@ -194,7 +220,8 @@ export default {
       const category = (url.searchParams.get("category") || "").trim().slice(0, 80);
       const taluka = (url.searchParams.get("taluka") || "").trim().slice(0, 80);
       const type = (url.searchParams.get("type") || "").trim().slice(0, 40);
-      const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 50) || 50, 1), 100);
+      const slug = (url.searchParams.get("slug") || "").trim().slice(0, 100);
+      const limit = slug ? 1 : Math.min(Math.max(Number(url.searchParams.get("limit") || 50) || 50, 1), 100);
       const offset = Math.max(Number(url.searchParams.get("offset") || 0) || 0, 0);
       const where = ["b.active = 1", "b.verification_status NOT IN ('rejected','closed')"];
       const binds = [];
@@ -206,6 +233,7 @@ export default {
       if (category) { where.push("(c.id = ? OR c.name_en = ?)"); binds.push(category, category); }
       if (taluka) { where.push("(t.name_en = ? OR t.id = ?)"); binds.push(taluka, taluka); }
       if (type) { where.push("b.business_type = ?"); binds.push(type); }
+      if (slug) { where.push("b.slug = ?"); binds.push(slug); }
       const sql = `
         SELECT b.id, b.name, b.slug, b.subcategory, b.business_type, b.description,
           b.phone, b.whatsapp, b.website, b.address, b.locality, b.village,
