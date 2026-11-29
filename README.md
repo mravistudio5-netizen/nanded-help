@@ -2,16 +2,33 @@
 
 Marathi-first business discovery and local services directory for Nanded district.
 
-## Current repository status
+## Current implementation status
 
-This repository contains a static prototype and an initial Cloudflare Pages Functions + D1 backend foundation.
+The repository now includes a Cloudflare Worker + D1 application with public directory, business registration, booking requests, provider claims, admin moderation, dealer inquiry dashboard, Click-to-Chat contact links and server-rendered SEO pages.
 
-- Public directory API: `GET /api/businesses`
-- Health endpoint: `GET /api/health`
-- D1 schema: `migrations/`
-- Static pages: `index.html` and `directory.html`
+### Implemented in code
+- Public business directory API with category, taluka, type, search and slug filters.
+- Public homepage, directory and service booking pages.
+- Business registration with required Privacy Policy / Terms consent.
+- Customer booking with required Privacy Policy consent.
+- Provider listing claim submission with consent and admin review.
+- D1 rate limiting for booking, registration, claims, admin and dealer API routes. Client IP identifiers are hashed before storage.
+- Admin-protected business moderation, registration review, claim review, booking management, dealer access and CSV import with duplicate detection.
+- Dealer-specific access keys stored as hashes; dealers can access only their own business inquiries.
+- Customer-initiated WhatsApp Click-to-Chat. The customer reviews and sends the message; no WhatsApp Business API integration is required.
+- Privacy Policy and Terms pages (initial drafts; operator contact and retention schedule still need final confirmation).
+- Server-rendered business profile, category and taluka pages, structured LocalBusiness data, dynamic XML sitemap and robots.txt.
+- PWA cache versioning for the latest assets and pages.
 
-**Important:** Customer bookings, provider claims/registration, admin actions, payments, and subscription flows are not yet production-ready. Do not accept live customer data or payments until those systems are implemented and security-tested.
+### Not yet launch-verified
+- Full live browser test of booking, registration, claim, CSV import and dealer workflow.
+- Actual admin and dealer credentials must be configured/issued securely.
+- Privacy contact email/phone, data retention schedule and legal review must be finalized.
+- Google Search Console ownership verification and sitemap submission require account-owner action.
+- Performance, accessibility and mobile device testing remain to be completed.
+- No payment gateway, commission ledger or subscription billing has been added; those are separate future product decisions.
+
+Never treat a successful GitHub commit as proof that every user flow has passed production testing. Check the latest GitHub Actions deployment and live API responses after each release.
 
 ## Fix for the current Cloudflare build log
 
@@ -91,9 +108,9 @@ Do not put customer booking details, passwords, admin tokens, API keys or privat
 
 Never fabricate businesses, phone numbers, addresses, ratings or availability. Keep source attribution and last-checked date.
 
-## Production blockers
+## Remaining production checks
 
-Before live launch implement and test customer/provider/admin authentication, role-based access control, secure provider claim and booking APIs, protected admin dashboard and audit logs, input validation, rate limits, consent, privacy policy, terms, provider verification, notifications, cancellation/dispute handling, payment gateway, commission ledger, subscription billing, backups, monitoring, SEO, sitemap, accessibility and performance.
+Complete end-to-end testing, configure and securely issue admin/dealer credentials, publish operator contact and data retention details, obtain legal review of privacy/terms, verify mobile accessibility/performance, configure backups/monitoring, and submit the sitemap in Google Search Console. Payments, commissions and subscriptions are not part of the current free directory/inquiry scope.
 
 ## Secrets
 
