@@ -8,6 +8,8 @@ on:
       - "scripts/production-e2e-qa.mjs"
       - "scripts/browser-ui-qa.mjs"
       - "responsive.css"
+      - "index.html"
+      - "book.html"
       - ".github/workflows/production-e2e-qa.yml"
 
 permissions:
