@@ -68,7 +68,7 @@ footer{margin-top:26px;font-size:12px;color:#b9bac2}footer a{color:#ffad68}
 </main>
 <script>
 const list=document.querySelector("#list"),box=document.querySelector("#formbox"),form=document.querySelector("#form"),msg=document.querySelector("#msg"),categorySelect=document.querySelector("#categorySelect"),empty=document.querySelector("#empty"),loadMore=document.querySelector("#loadMoreProviders"),providerCount=document.querySelector("#providerCount");
-const PAGE_SIZE=50;let providers=[],selectedCategory="",total=0,offset=0,loading=false,controller=null;
+const PAGE_SIZE=50;let providers=[],selectedCategory="",total=0,offset=0,loading=false,controller=null,pendingDeepLinkId="";
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function cleanPhone(v){return String(v||"").replace(/[^+0-9]/g,"")}
 function whatsappUrl(number,businessName){let n=String(number||"").replace(/\\D/g,"");if(n.length===10)n="91"+n;if(n.length===11&&n.startsWith("0"))n="91"+n.slice(1);if(n.length<11||n.length>15)return "";const message="नमस्कार, मला Nanded.Help वर "+businessName+" यांची माहिती मिळाली. मला तुमच्या सेवेसाठी संपर्क करायचा आहे.";return "https://wa.me/"+n+"?text="+encodeURIComponent(message)}
@@ -111,15 +111,10 @@ async function load(reset=true){
     const nextRows=nextData.businesses||[];providers=providers.concat(nextRows);offset=Number(nextData.offset||0)+nextRows.length;
     p=providers.find(x=>String(x.id)===requested);
    }
-   if(p){
-    render();
-    const card=list.querySelector('[data-provider-card="'+CSS.escape(String(p.id))+'"]');
-    const button=card?.querySelector("[data-contact]"),panel=card?.querySelector(".contact-panel");
-    if(panel&&button){panel.classList.add("show");button.textContent="Hide Contact";card.scrollIntoView({behavior:"smooth",block:"center"})}
-   }
+   if(p)pendingDeepLinkId=String(p.id);
   }
  }catch(e){if(e.name!=="AbortError")list.textContent=e.message}
- finally{if(controller===active){loading=false;render()}}
+ finally{if(controller===active){loading=false;render();if(pendingDeepLinkId){const card=list.querySelector('[data-provider-card="'+CSS.escape(pendingDeepLinkId)+'"]');const button=card?.querySelector("[data-contact]"),panel=card?.querySelector(".contact-panel");if(panel&&button){panel.classList.add("show");button.textContent="Hide Contact";card.scrollIntoView({behavior:"smooth",block:"center"})}pendingDeepLinkId=""}}}
 }
 categorySelect.addEventListener("change",()=>{selectedCategory=categorySelect.value;load(true)});
 loadMore.addEventListener("click",()=>load(false));
