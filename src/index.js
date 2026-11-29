@@ -35,6 +35,10 @@ const dealerAuthorized = async (request,env) => {
 };
 
 
+
+const htmlEscape = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const xmlEscape = value => String(value ?? "").replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&apos;"}[c]));
+const htmlPage = (title,description,canonical,body,schema="") => new Response(`<!doctype html><html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${htmlEscape(title)}</title><meta name="description" content="${htmlEscape(description)}"><link rel="canonical" href="${htmlEscape(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="${htmlEscape(title)}"><meta property="og:description" content="${htmlEscape(description)}"><meta property="og:url" content="${htmlEscape(canonical)}"><meta name="theme-color" content="#202020"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#faf9f7;color:#222;font-family:Poppins,'Noto Sans Devanagari',sans-serif}.wrap{max-width:1100px;margin:0 auto;padding:28px 20px}.top{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;background:#fff;border-bottom:1px solid #eee}.top a{color:#222;text-decoration:none;font-weight:700}.hero{background:#202020;color:white;padding:38px 20px}.hero .wrap{padding-top:10px;padding-bottom:10px}.hero p{color:#ccc;line-height:1.7}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{background:white;border:1px solid #e9e5e1;border-radius:10px;padding:16px}.card h2{font-size:16px;margin:0 0 8px}.card p{font-size:12px;color:#666;line-height:1.7}.btn{display:inline-block;background:#f47721;color:white!important;padding:9px 12px;border-radius:6px;text-decoration:none;font-size:12px;margin:4px 5px 0 0}.muted{font-size:12px;color:#777;line-height:1.7}.foot{margin-top:30px;border-top:1px solid #eee;padding:20px;color:#777;font-size:12px}@media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{padding:22px 14px}.hero{padding:26px 10px}}</style>${schema?'<script type="application/ld+json">'+schema+'</script>':""}</head><body><header class="top"><a href="/">NANDED.HELP</a><nav><a href="/directory.html">Business Directory</a> · <a href="/book.html">Book Service</a></nav></header>${body}<footer class="foot"><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms &amp; Conditions</a> · Nanded.Help</footer></body></html>`,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=300"}});
 const statuses = ["source_listed","official_directory_listed","contact_checked","owner_verified","rejected","closed"];
 const bookingStatuses = ["new","contacted","accepted","rejected","completed","cancelled"];
 const claimStatuses = ["pending","approved","rejected"];
@@ -158,6 +162,40 @@ const dealerRoute=async(request,env,url)=>{
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/sitemap.xml" && env.DB) {
+      const [businesses,categories,talukas]=await Promise.all([
+        env.DB.prepare("SELECT slug,updated_at FROM businesses WHERE active=1 AND slug IS NOT NULL AND verification_status NOT IN ('rejected','closed') ORDER BY name").all(),
+        env.DB.prepare("SELECT id FROM categories WHERE active=1 ORDER BY name_en").all(),
+        env.DB.prepare("SELECT id FROM talukas WHERE active=1 ORDER BY name_en").all()
+      ]);
+      const base="https://nanded.help";
+      const urls=[["/", "daily"],["/directory.html","daily"],["/book.html","weekly"],["/privacy.html","monthly"],["/terms.html","monthly"],...(categories.results||[]).map(x=>["/category/"+encodeURIComponent(x.id),"weekly"]),...(talukas.results||[]).map(x=>["/taluka/"+encodeURIComponent(x.id),"weekly"]),...(businesses.results||[]).map(x=>["/business/"+encodeURIComponent(x.slug),"weekly",x.updated_at])];
+      const body='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(([path,freq,last])=>'<url><loc>'+xmlEscape(base+path)+'</loc><changefreq>'+freq+'</changefreq>'+(last?'<lastmod>'+xmlEscape(String(last).slice(0,10))+'</lastmod>':'')+'</url>').join("")+'</urlset>';
+      return new Response(body,{headers:{"Content-Type":"application/xml; charset=utf-8","Cache-Control":"public, max-age=3600"}});
+    }
+    if (url.pathname.startsWith("/business/") && env.DB) {
+      const slug=decodeURIComponent(url.pathname.slice(9)).slice(0,120);
+      const b=await env.DB.prepare("SELECT b.*,c.name_en AS category,t.name_en AS taluka FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id WHERE b.slug=? AND b.active=1 AND b.verification_status NOT IN ('rejected','closed')").bind(slug).first();
+      if(!b)return new Response("Business not found",{status:404});
+      const title=b.name+" | "+(b.category||"Business")+" in "+(b.taluka||"Nanded")+" | Nanded.Help";
+      const description=(b.description||b.subcategory||b.category||"Local business")+" in "+(b.locality||b.taluka||"Nanded")+". Contact details and listing verification on Nanded.Help.";
+      const canonical="https://nanded.help/business/"+encodeURIComponent(b.slug);
+      const actions=(b.phone?'<a class="btn" href="tel:'+htmlEscape(b.phone)+'">Call</a>':'')+(b.whatsapp?'<a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+htmlEscape(String(b.whatsapp).replace(/\\D/g,""))+'">WhatsApp</a>':'')+(b.website?'<a class="btn" target="_blank" rel="noopener" href="'+htmlEscape(b.website)+'">Website</a>':'');
+      const body='<section class="hero"><div class="wrap"><p>NANDED DISTRICT · BUSINESS PROFILE</p><h1>'+htmlEscape(b.name)+'</h1><p>'+htmlEscape(b.category||"Local Business")+' · '+htmlEscape(b.taluka||"Nanded")+'</p></div></section><main class="wrap"><h2>Business information</h2><p>'+htmlEscape(b.description||b.subcategory||"Business listing on Nanded.Help.")+'</p><p>'+htmlEscape(b.address||"Address not listed")+'</p><p class="muted">Verification status: '+htmlEscape(b.verification_status.replace(/_/g," "))+'</p>'+actions+'<p class="muted">Public-source information may change. Confirm details directly with the business before visiting or placing an order.</p><p><a class="btn" href="/claim.html">Claim this listing</a> <a class="btn" href="/directory.html">Back to directory</a></p></main>';
+      const schema=JSON.stringify({"@context":"https://schema.org","@type":"LocalBusiness","name":b.name,"description":description,"url":canonical,"telephone":b.phone||undefined,"address":b.address?{"@type":"PostalAddress","streetAddress":b.address,"addressLocality":b.locality||b.taluka||"Nanded","addressRegion":"Maharashtra","addressCountry":"IN"}:undefined}).replace(/</g,"\\u003c");
+      return htmlPage(title,description,canonical,body,schema);
+    }
+    if ((url.pathname.startsWith("/category/")||url.pathname.startsWith("/taluka/")) && env.DB) {
+      const isCategory=url.pathname.startsWith("/category/"),id=decodeURIComponent(url.pathname.slice(isCategory?10:8)).slice(0,100);
+      const entity=isCategory?await env.DB.prepare("SELECT id,name_en AS name FROM categories WHERE id=? AND active=1").bind(id).first():await env.DB.prepare("SELECT id,name_en AS name FROM talukas WHERE id=? AND active=1").bind(id).first();
+      if(!entity)return new Response("Page not found",{status:404});
+      const sql=isCategory?"SELECT b.name,b.slug,b.description,b.address,b.phone,b.verification_status,t.name_en AS taluka FROM businesses b LEFT JOIN talukas t ON t.id=b.taluka_id WHERE b.category_id=? AND b.active=1 AND b.verification_status NOT IN ('rejected','closed') ORDER BY b.name LIMIT 100":"SELECT b.name,b.slug,b.description,b.address,b.phone,b.verification_status,t.name_en AS taluka FROM businesses b LEFT JOIN talukas t ON t.id=b.taluka_id WHERE b.taluka_id=? AND b.active=1 AND b.verification_status NOT IN ('rejected','closed') ORDER BY b.name LIMIT 100";
+      const rows=await env.DB.prepare(sql).bind(id).all(),kind=isCategory?"Businesses":"Businesses and services",title=entity.name+" "+kind+" | Nanded.Help",description=entity.name+" मधील businesses, shops आणि service providers शोधा. Nanded.Help local directory.";
+      const canonical="https://nanded.help/"+(isCategory?"category/":"taluka/")+encodeURIComponent(id);
+      const cards=(rows.results||[]).map(b=>'<article class="card"><h2><a href="/business/'+encodeURIComponent(b.slug)+'">'+htmlEscape(b.name)+'</a></h2><p>'+htmlEscape(b.taluka||entity.name)+' · '+htmlEscape(b.address||"Address not listed")+'</p><p class="muted">'+htmlEscape(b.verification_status.replace(/_/g," "))+'</p><a class="btn" href="/business/'+encodeURIComponent(b.slug)+'">View details</a>'+(b.phone?'<a class="btn" href="tel:'+htmlEscape(b.phone)+'">Call</a>':'')+'</article>').join("");
+      const body='<section class="hero"><div class="wrap"><p>NANDED DISTRICT · LOCAL DISCOVERY</p><h1>'+htmlEscape(entity.name)+' '+kind+'</h1><p>'+htmlEscape(description)+'</p></div></section><main class="wrap"><h2>Available listings</h2><div class="grid">'+(cards||'<p class="muted">या विभागात सध्या listing उपलब्ध नाही.</p>')+'</div></main>';
+      return htmlPage(title,description,canonical,body);
+    }
     if (url.pathname.startsWith("/api/admin/")) return adminRoute(request, env, url);
     if (url.pathname.startsWith("/api/dealer/")) return dealerRoute(request, env, url);
     if (url.pathname === "/api/health") {
