@@ -36,6 +36,16 @@ jobs:
           set -euo pipefail
           node scripts/production-e2e-qa.mjs
 
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run production browser UI tests
+        env:
+          BASE_URL: https://nanded-help.mravistudio5.workers.dev
+        run: node scripts/browser-ui-qa.mjs
+
       - name: Cleanup temporary QA records
         if: always()
         env:
