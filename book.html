@@ -101,7 +101,22 @@ async function load(reset=true){
   categorySelect.innerHTML='<option value="">सर्व Service Categories</option>'+cats.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
   categorySelect.value=selectedCategory||current;
   const requested=new URLSearchParams(location.search).get("provider");
-  if(requested){let p=providers.find(x=>String(x.id)===requested);while(!p&&offset<total){await load(false);p=providers.find(x=>String(x.id)===requested)}if(p){const card=list.querySelector('[data-provider-card="'+CSS.escape(String(p.id))+'"]');const button=card?.querySelector("[data-contact]"),panel=card?.querySelector(".contact-panel");if(panel&&button){panel.classList.add("show");button.textContent="Hide Contact";card.scrollIntoView({behavior:"smooth",block:"center"})}}}
+  if(requested){
+   let p=providers.find(x=>String(x.id)===requested);
+   while(!p&&offset<total){
+    const nextParams=new URLSearchParams({type:"service",limit:String(PAGE_SIZE),offset:String(offset)});
+    if(selectedCategory)nextParams.set("category",selectedCategory);
+    const nextResponse=await fetch("./api/businesses?"+nextParams.toString(),{signal:active.signal});
+    const nextData=await nextResponse.json();if(!nextResponse.ok)throw Error(nextData.error||"Could not load provider");
+    const nextRows=nextData.businesses||[];providers=providers.concat(nextRows);offset=Number(nextData.offset||0)+nextRows.length;
+    p=providers.find(x=>String(x.id)===requested);
+   }
+   if(p){
+    const card=list.querySelector('[data-provider-card="'+CSS.escape(String(p.id))+'"]');
+    const button=card?.querySelector("[data-contact]"),panel=card?.querySelector(".contact-panel");
+    if(panel&&button){panel.classList.add("show");button.textContent="Hide Contact";card.scrollIntoView({behavior:"smooth",block:"center"})}
+   }
+  }
  }catch(e){if(e.name!=="AbortError")list.textContent=e.message}
  finally{if(controller===active){loading=false;render()}}
 }
