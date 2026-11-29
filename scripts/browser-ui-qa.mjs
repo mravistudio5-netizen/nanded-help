@@ -13,7 +13,15 @@ async function visit(path, titlePart, requiredSelector) {
   if (!((await page.title()).includes(titlePart))) throw new Error(path + " title mismatch: " + await page.title());
   if (requiredSelector && !(await page.locator(requiredSelector).count())) throw new Error(path + " missing " + requiredSelector);
   await page.waitForTimeout(700);
-  const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  const dimensions = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const content = document.documentElement.scrollWidth;
+    const offenders = [...document.querySelectorAll("body *")].map(el => {
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      return { tag: el.tagName, id: el.id, className: typeof el.className === "string" ? el.className : "", text: (el.innerText || "").slice(0,70), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), position: cs.position, minWidth: cs.minWidth, whiteSpace: cs.whiteSpace };
+    }).filter(x => x.right > viewport + 2 || x.left < -2).sort((a,b) => b.right-a.right).slice(0,12);
+    return { viewport, content, offenders };
+  });
   if (dimensions.content > dimensions.viewport + 2) failures.push(path + " horizontal overflow at 390px: " + JSON.stringify(dimensions));
   results.push({ path, status: response.status(), title: await page.title(), dimensions });
 }
@@ -51,7 +59,15 @@ try {
   for (const path of ["/", "/directory.html", "/book.html", "/register.html", "/claim.html"]) {
     await page.goto(base + path, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(400);
-    const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+    const dimensions = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      const content = document.documentElement.scrollWidth;
+      const offenders = [...document.querySelectorAll("body *")].map(el => {
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        return { tag: el.tagName, id: el.id, className: typeof el.className === "string" ? el.className : "", text: (el.innerText || "").slice(0,70), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), position: cs.position, minWidth: cs.minWidth, whiteSpace: cs.whiteSpace };
+      }).filter(x => x.right > viewport + 2 || x.left < -2).sort((a,b) => b.right-a.right).slice(0,12);
+      return { viewport, content, offenders };
+    });
     if (dimensions.content > dimensions.viewport + 2) failures.push(path + " horizontal overflow at 320px: " + JSON.stringify(dimensions));
     results.push({ path, mobile320: dimensions });
   }
