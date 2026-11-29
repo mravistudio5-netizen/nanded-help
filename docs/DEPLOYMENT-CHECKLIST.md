@@ -17,14 +17,15 @@
 - [x] PWA cache refresh for current pages and image assets.
 
 ## Required before public launch
-- [ ] Run live end-to-end tests for registration, booking, claim, admin moderation, CSV import and dealer access.
+- [x] Automated production smoke tests: Worker health, D1 connection, business API, sitemap, robots, policy pages, claim page, business profile route, consent/required-field guards and unauthenticated admin/dealer API guards.
+- [ ] Manual end-to-end tests using a controlled test business: registration approval, customer booking, dealer login and inquiry status updates, provider claim verification, CSV import and duplicate rejection.
 - [ ] Set/verify admin API token in GitHub Actions secret NANDED_ADMIN_TOKEN.
 - [ ] Issue dealer keys only after the owner identity is independently verified; share keys privately.
 - [ ] Add the official operator privacy contact email/phone to Privacy Policy and Terms.
 - [ ] Decide and publish a clear data retention and deletion-request procedure.
 - [ ] Obtain legal review of Privacy Policy and Terms under applicable Indian law.
-- [ ] Test on actual Android/iOS devices and common mobile browsers.
-- [ ] Verify Core Web Vitals, accessibility and all contact links.
+- [ ] Test on actual Android/iOS devices and common mobile browsers; verify forms, keyboard, sticky elements, touch targets and horizontal overflow.
+- [ ] Verify Core Web Vitals, accessibility and all contact links; automated smoke tests do not replace visual/browser QA.
 - [ ] Verify domain ownership in Google Search Console and submit https://nanded.help/sitemap.xml.
 - [ ] Confirm Cloudflare D1 backups/Time Travel and operational monitoring.
 
