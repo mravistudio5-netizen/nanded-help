@@ -354,7 +354,12 @@ export default {
         const result = await env.DB.prepare(sql).bind(...binds, limit, offset).all();
         const countSql = `SELECT COUNT(*) AS total FROM businesses b LEFT JOIN categories c ON c.id=b.category_id LEFT JOIN talukas t ON t.id=b.taluka_id WHERE ${where.join(" AND ")}`;
         const count = await env.DB.prepare(countSql).bind(...binds).first();
-        return json({ businesses: result.results || [], total: count?.total || 0, limit, offset, has_more: offset + (result.results || []).length < (count?.total || 0) }, 200, {
+        let serviceCategories = [];
+        if (type === "service" && !category) {
+          const categoryRows = await env.DB.prepare("SELECT DISTINCT c.name_en AS name FROM businesses b JOIN categories c ON c.id=b.category_id WHERE b.active=1 AND b.business_type='service' AND b.verification_status NOT IN ('rejected','closed') ORDER BY c.name_en").all();
+          serviceCategories = (categoryRows.results || []).map(row => row.name).filter(Boolean);
+        }
+        return json({ businesses: result.results || [], total: count?.total || 0, limit, offset, has_more: offset + (result.results || []).length < (count?.total || 0), ...(type === "service" && !category ? { service_categories: serviceCategories } : {}) }, 200, {
           "Cache-Control": "public, max-age=60, s-maxage=300"
         });
       } catch {
