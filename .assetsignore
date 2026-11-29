@@ -1,0 +1,16 @@
+# Worker static assets: publish only user-facing website files.
+.git/
+.github/
+.wrangler/
+docs/
+migrations/
+scripts/
+tests/
+node_modules/
+*.md
+*.sql
+.gitignore
+.gitattributes
+wrangler.toml
+package.json
+package-lock.json
