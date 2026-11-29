@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/production-e2e-qa.mjs"
+      - "responsive.css"
       - ".github/workflows/production-e2e-qa.yml"
 
 permissions:
