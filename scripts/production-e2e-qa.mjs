@@ -96,9 +96,12 @@ try {
   const dealerBookings = await request("/api/dealer/bookings", { headers: dealerHeaders }, 200);
   if (!(dealerBookings.bookings || []).some(x => x.id === bookingId)) throw new Error("Dealer dashboard did not show its business booking");
   await request("/api/dealer/bookings/" + encodeURIComponent(bookingId), { method: "PATCH", headers: dealerHeaders, body: JSON.stringify({ status: "contacted" }) }, 200);
+  await request("/api/dealer/bookings/" + encodeURIComponent(bookingId), { method: "PATCH", headers: dealerHeaders, body: JSON.stringify({ status: "accepted" }) }, 200);
+  await request("/api/dealer/bookings/" + encodeURIComponent(bookingId), { method: "PATCH", headers: dealerHeaders, body: JSON.stringify({ status: "completed" }) }, 200);
+  await request("/api/dealer/bookings/" + encodeURIComponent(bookingId), { method: "PATCH", headers: dealerHeaders, body: JSON.stringify({ status: "contacted" }) }, 409);
   const updatedBookings = await request("/api/dealer/bookings", { headers: dealerHeaders }, 200);
-  if (!(updatedBookings.bookings || []).some(x => x.id === bookingId && x.status === "contacted")) throw new Error("Dealer booking status did not persist");
-  checks.push({ step: "dealer login, booking isolation and status update passed", bookingId });
+  if (!(updatedBookings.bookings || []).some(x => x.id === bookingId && x.status === "completed")) throw new Error("Dealer booking status transition guard did not persist");
+  checks.push({ step: "dealer login, booking isolation and status transition guard passed", bookingId });
 
   await request("/api/admin/dealers/" + encodeURIComponent(businessId) + "/access", { method: "DELETE", headers: adminHeaders }, 200);
   await request("/api/dealer/me", { headers: dealerHeaders }, 401);
