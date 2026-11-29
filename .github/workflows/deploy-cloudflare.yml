@@ -87,3 +87,20 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.toml
+
+      - name: Smoke test production routes and consent enforcement
+        run: |
+          set -euo pipefail
+          BASE="https://nanded-help.mravistudio5.workers.dev"
+          curl --fail --silent --show-error "$BASE/api/health" | jq -e '.ok == true and .database == "connected"'
+          curl --fail --silent --show-error "$BASE/api/businesses?limit=1" | jq -e '.businesses | length > 0'
+          curl --fail --silent --show-error "$BASE/sitemap.xml" | grep -q '<urlset'
+          for path in /robots.txt /privacy.html /terms.html /claim.html /dealer /admin /business/hotel-florence-nanded; do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE$path")
+            if [ "$code" != "200" ]; then echo "Smoke test failed: $path returned $code"; exit 1; fi
+          done
+          for path in /api/bookings /api/business-registrations /api/provider-claims; do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST "$BASE$path" -H 'Content-Type: application/json' --data '{}')
+            if [ "$code" != "400" ]; then echo "Consent/input guard failed: $path returned $code"; exit 1; fi
+          done
+          echo "Production smoke tests passed."
