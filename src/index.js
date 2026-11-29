@@ -116,11 +116,13 @@ const adminRoute = async (request, env, url) => {
     const claim = await env.DB.prepare("SELECT id,business_id,status FROM provider_claims WHERE id=?").bind(id).first();
     if (!claim) return json({ error: "Claim not found." }, 404);
     if (claim.status !== "pending") return json({ error: "This claim has already been reviewed." }, 409);
-    const result = await env.DB.prepare("UPDATE provider_claims SET status=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(body.status,id).run();
-    if (!result.meta?.changes) return json({ error: "This claim has already been reviewed." }, 409);
     if (body.status === "approved") {
       const business = await env.DB.prepare("SELECT id,active FROM businesses WHERE id=?").bind(claim.business_id).first();
       if (!business || !business.active) return json({ error: "Business is unavailable; claim cannot be approved." }, 409);
+    }
+    const result = await env.DB.prepare("UPDATE provider_claims SET status=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(body.status,id).run();
+    if (!result.meta?.changes) return json({ error: "This claim has already been reviewed." }, 409);
+    if (body.status === "approved") {
       await env.DB.prepare("UPDATE businesses SET verification_status='owner_verified', updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(claim.business_id).run();
     }
     await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"claim_reviewed","provider_claim",id,body.status).run();
