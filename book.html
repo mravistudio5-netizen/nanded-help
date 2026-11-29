@@ -96,7 +96,7 @@ async function load(reset=true){
   const r=await fetch("./api/businesses?"+params.toString(),{signal:active.signal});
   const d=await r.json();if(!r.ok)throw Error(d.error||"Could not load providers");
   const rows=d.businesses||[];providers=reset?rows:providers.concat(rows);total=Number(d.total)||0;offset=Number(d.offset||0)+rows.length;
-  const cats=[...new Set(providers.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const cats=Array.isArray(d.service_categories)?d.service_categories:[...new Set(providers.map(p=>p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const current=categorySelect.value;
   categorySelect.innerHTML='<option value="">सर्व Service Categories</option>'+cats.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
   categorySelect.value=selectedCategory||current;
