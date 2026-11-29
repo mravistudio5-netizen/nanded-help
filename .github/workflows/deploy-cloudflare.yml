@@ -103,7 +103,11 @@ jobs:
             if [ "$code" != "200" ]; then echo "Smoke test failed: $path returned final HTTP $code"; exit 1; fi
           done
           for path in /api/bookings /api/business-registrations /api/provider-claims; do
-            code=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST "$BASE$path" -H 'Content-Type: application/json' --data '{}')
-            if [ "$code" != "400" ]; then echo "Consent/input guard failed: $path returned $code"; exit 1; fi
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST "$BASE$path" -H 'Content-Type: application/json' --data '{"privacy_consent":true}')
+            if [ "$code" != "400" ]; then echo "Required-field validation failed: $path returned $code"; exit 1; fi
+          done
+          for path in /api/admin/summary /api/dealer/me; do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE$path")
+            if [ "$code" != "401" ]; then echo "Authentication guard failed: $path returned $code"; exit 1; fi
           done
           echo "Production smoke tests passed."
