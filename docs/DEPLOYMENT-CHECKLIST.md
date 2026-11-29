@@ -18,7 +18,8 @@
 
 ## Required before public launch
 - [x] Automated production smoke tests: Worker health, D1 connection, business API, sitemap, robots, policy pages, claim page, business profile route, consent/required-field guards and unauthenticated admin/dealer API guards.
-- [ ] Manual end-to-end tests using a controlled test business: registration approval, customer booking, dealer login and inquiry status updates, provider claim verification, CSV import and duplicate rejection.
+- [x] Production API end-to-end test with synthetic records: registration approval/rejection, source-listed publication, owner claim approval, booking creation, dealer login and inquiry isolation/status update, dealer key revocation, CSV import, duplicate detection and invalid-row handling. Test records are automatically cleaned.
+- [ ] Real-browser end-to-end UI testing on desktop/mobile; the API test does not verify visual interaction.
 - [ ] Set/verify admin API token in GitHub Actions secret NANDED_ADMIN_TOKEN.
 - [ ] Issue dealer keys only after the owner identity is independently verified; share keys privately.
 - [ ] Add the official operator privacy contact email/phone to Privacy Policy and Terms.
