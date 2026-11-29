@@ -239,10 +239,20 @@ export default {
       if (!b || b.privacy_consent!==true || !["business_name","category_id","phone","address","taluka_id"].every(k=>typeof b[k]==="string"&&b[k].trim())) return json({error:"कृपया आवश्यक माहिती भरा आणि Privacy Consent द्या."},400);
       const phone=clean(b.phone).replace(/[\s()-]/g,"");
       if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
+      let website="";
+      if(clean(b.website)){
+        const rawWebsite=clean(b.website);
+        const candidate=/^https?:\/\//i.test(rawWebsite)?rawWebsite:"https://"+rawWebsite;
+        try{
+          const parsed=new URL(candidate);
+          if(!/^([a-z0-9-]+\.)+[a-z]{2,63}$/i.test(parsed.hostname)||parsed.username||parsed.password) throw new Error("invalid");
+          website=parsed.href;
+        }catch{return json({error:"Website फक्त example.com किंवा www.example.com या format मध्ये भरा."},400);}
+      }
       try {
         const id=crypto.randomUUID();
         await env.DB.prepare("INSERT INTO business_registration_requests (id,business_name,category_id,business_type,service_name,phone,whatsapp,website,address,locality,taluka_id,description,owner_name,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')")
-          .bind(id,clean(b.business_name),clean(b.category_id),b.business_type==="service"?"service":"business",clean(b.service_name),phone,clean(b.whatsapp),clean(b.website),clean(b.address),clean(b.locality),clean(b.taluka_id),clean(b.description),clean(b.owner_name)).run();
+          .bind(id,clean(b.business_name),clean(b.category_id),b.business_type==="service"?"service":"business",clean(b.service_name),phone,clean(b.whatsapp),website,clean(b.address),clean(b.locality),clean(b.taluka_id),clean(b.description),clean(b.owner_name)).run();
         await env.DB.prepare("UPDATE business_registration_requests SET privacy_consent_at=CURRENT_TIMESTAMP,privacy_version='2026-11-29' WHERE id=?").bind(id).run();
         return json({ok:true,id},201);
       } catch { return json({error:"नोंदणी जतन झाली नाही. Category आणि Taluka तपासा."},400); }
