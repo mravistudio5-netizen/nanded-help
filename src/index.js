@@ -179,7 +179,7 @@ export default {
       if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
       try {
         const id=crypto.randomUUID();
-        await env.DB.prepare("undefined")
+        await env.DB.prepare("INSERT INTO business_registration_requests (id,business_name,category_id,business_type,service_name,phone,whatsapp,website,address,locality,taluka_id,description,owner_name,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'pending')")
           .bind(id,clean(b.business_name),clean(b.category_id),b.business_type==="service"?"service":"business",clean(b.service_name),phone,clean(b.whatsapp),clean(b.website),clean(b.address),clean(b.locality),clean(b.taluka_id),clean(b.description),clean(b.owner_name)).run();
         await env.DB.prepare("UPDATE business_registration_requests SET privacy_consent_at=CURRENT_TIMESTAMP,privacy_version='2026-11-29' WHERE id=?").bind(id).run();
         return json({ok:true,id},201);
@@ -210,7 +210,7 @@ export default {
       const found=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND active=1 AND verification_status NOT IN ('rejected','closed')").bind(b.business_id).first();
       if (!found) return json({error:"Provider उपलब्ध नाही."},404);
       const id=crypto.randomUUID(), booking={id,business_id:b.business_id,customer_name:b.customer_name.trim().slice(0,120),customer_phone:phone,service_requested:b.service_requested.trim().slice(0,160),details:String(b.details||"").trim().slice(0,1000),service_address:String(b.service_address||"").trim().slice(0,500),preferred_date:String(b.preferred_date||"").slice(0,10)||null};
-      await env.DB.prepare("undefined").bind(id,booking.business_id,booking.customer_name,booking.customer_phone,booking.service_requested,booking.details,booking.service_address,booking.preferred_date).run();
+      await env.DB.prepare("INSERT INTO booking_requests (id,business_id,customer_name,customer_phone,service_requested,details,service_address,preferred_date) VALUES (?,?,?,?,?,?,?,?)").bind(id,booking.business_id,booking.customer_name,booking.customer_phone,booking.service_requested,booking.details,booking.service_address,booking.preferred_date).run();
       await env.DB.prepare("UPDATE booking_requests SET privacy_consent_at=CURRENT_TIMESTAMP,privacy_version='2026-11-29' WHERE id=?").bind(id).run();
       return json({ok:true,id},201);
     }
