@@ -142,8 +142,8 @@ const adminRoute = async (request, env, url) => {
     for(const row of rows){
       const name=String(row.name||"").trim().slice(0,150),category=String(row.category_id||"").trim(),taluka=String(row.taluka_id||"").trim(),address=String(row.address||"").trim().slice(0,500);
       if(!name||!category||!taluka||!address){invalid++;continue;}
-      const phone=String(row.phone||"").trim().replace(/[\\s()-]/g,""),whatsapp=String(row.whatsapp||"").trim().replace(/[\\s()-]/g,"");
-      if((phone&&!/^\\+?[0-9]{10,13}$/.test(phone))||(whatsapp&&!/^\\+?[0-9]{10,15}$/.test(whatsapp))){invalid++;continue;}
+      const phone=String(row.phone||"").trim().replace(/[\s()-]/g,""),whatsapp=String(row.whatsapp||"").trim().replace(/[\s()-]/g,"");
+      if((phone&&!/^\+?[0-9]{10,13}$/.test(phone))||(whatsapp&&!/^\+?[0-9]{10,15}$/.test(whatsapp))){invalid++;continue;}
       const duplicate=phone?await env.DB.prepare("SELECT id FROM businesses WHERE phone=? LIMIT 1").bind(phone).first():await env.DB.prepare("SELECT id FROM businesses WHERE lower(name)=lower(?) AND lower(COALESCE(address,''))=lower(?) LIMIT 1").bind(name,address).first();
       if(duplicate){duplicates++;continue;}
       const id=crypto.randomUUID(),slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,55)+"-"+id.slice(0,8);
