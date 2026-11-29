@@ -19,6 +19,21 @@ const adminAuthorized = async (request, env) => {
   for (let i = 0; i < aa.length; i++) diff |= aa[i] ^ bb[i];
   return diff === 0;
 };
+
+const sha256 = async value => { const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)); return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join(""); };
+const dealerAuthorized = async (request,env) => {
+ const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim(); if(!token||token.length>200)return null;
+ const row=await env.DB.prepare("SELECT dat.id AS access_id,dat.business_id,b.name AS business_name FROM dealer_access_tokens dat JOIN businesses b ON b.id=dat.business_id WHERE dat.token_hash=? AND dat.active=1 AND (dat.expires_at IS NULL OR dat.expires_at>CURRENT_TIMESTAMP) AND b.active=1 AND b.verification_status='owner_verified'").bind(await sha256(token)).first();
+ if(row)await env.DB.prepare("UPDATE dealer_access_tokens SET last_used_at=CURRENT_TIMESTAMP WHERE id=?").bind(row.access_id).run(); return row||null;
+};
+const sendDealerWhatsApp = async (env,business,booking) => {
+ if(!env.WHATSAPP_ACCESS_TOKEN||!env.WHATSAPP_PHONE_NUMBER_ID||!env.WHATSAPP_TEMPLATE_NAME||!env.WHATSAPP_GRAPH_VERSION)return {status:"not_configured"};
+ let to=String(business.whatsapp||business.phone||"").replace(/[^0-9]/g,""); if(to.length===10)to="91"+to; if(to.length===11&&to.startsWith("0"))to="91"+to.slice(1);
+ if(to.length<11||to.length>15)return {status:"failed",error:"Dealer WhatsApp number is invalid"};
+ const params=[business.name,booking.customer_name,booking.customer_phone,booking.service_requested,booking.service_address||"Not provided",booking.preferred_date||"Flexible"].map(text=>({type:"text",text:String(text).slice(0,250)}));
+ try{const r=await fetch("https://graph.facebook.com/"+env.WHATSAPP_GRAPH_VERSION+"/"+env.WHATSAPP_PHONE_NUMBER_ID+"/messages",{method:"POST",headers:{"Authorization":"Bearer "+env.WHATSAPP_ACCESS_TOKEN,"Content-Type":"application/json"},body:JSON.stringify({messaging_product:"whatsapp",to,type:"template",template:{name:env.WHATSAPP_TEMPLATE_NAME,language:{code:env.WHATSAPP_TEMPLATE_LANG||"en_US"},components:[{type:"body",parameters:params}]}})});const d=await r.json().catch(()=>({}));if(!r.ok)return {status:"failed",error:d.error?.message||"WhatsApp provider rejected the message"};return {status:"sent",message_id:d.messages?.[0]?.id||null};}catch{return {status:"failed",error:"WhatsApp API request failed"}}
+};
+
 const statuses = ["source_listed","official_directory_listed","contact_checked","owner_verified","rejected","closed"];
 const bookingStatuses = ["new","contacted","accepted","rejected","completed","cancelled"];
 const claimStatuses = ["pending","approved","rejected"];
@@ -113,13 +128,37 @@ const adminRoute = async (request, env, url) => {
     await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"booking_status_changed","booking",id,body.status).run();
     return json({ ok: true, id, status: body.status });
   }
+
+  const dealerAccessMatch=path.match(/^\\/api\\/admin\\/dealers\\/([^/]+)\\/access$/);
+  if(dealerAccessMatch&&method==="POST"){
+    const businessId=decodeURIComponent(dealerAccessMatch[1]), business=await env.DB.prepare("SELECT id,name,verification_status,active FROM businesses WHERE id=?").bind(businessId).first();
+    if(!business||!business.active||business.verification_status!=="owner_verified")return json({error:"Dealer access फक्त active, owner-verified business साठी देता येईल."},409);
+    const bytes=crypto.getRandomValues(new Uint8Array(32)),token=[...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");
+    await env.DB.prepare("UPDATE dealer_access_tokens SET active=0,revoked_at=CURRENT_TIMESTAMP WHERE business_id=? AND active=1").bind(businessId).run();
+    await env.DB.prepare("INSERT INTO dealer_access_tokens (id,business_id,token_hash,active,expires_at) VALUES (?,?,?,1,datetime('now','+365 days'))").bind(crypto.randomUUID(),businessId,await sha256(token)).run();
+    await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"dealer_access_created","business",businessId,"One-time dealer dashboard access issued").run();
+    return json({ok:true,business_name:business.name,token,login_url:(env.PUBLIC_SITE_URL||"https://nanded.help")+"/dealer"});
+  }
+  if(dealerAccessMatch&&method==="DELETE"){const id=decodeURIComponent(dealerAccessMatch[1]);await env.DB.prepare("UPDATE dealer_access_tokens SET active=0,revoked_at=CURRENT_TIMESTAMP WHERE business_id=? AND active=1").bind(id).run();return json({ok:true,revoked:true});}
   return json({ error: "Not found." }, 404);
+};
+
+
+const dealerRoute=async(request,env,url)=>{
+ if(!env.DB)return json({error:"Database unavailable."},503);const dealer=await dealerAuthorized(request,env);if(!dealer)return json({error:"Dealer login invalid, expired or revoked. Admin शी संपर्क करा."},401);
+ const path=url.pathname,method=request.method;
+ if(method==="GET"&&path==="/api/dealer/me")return json({business:{id:dealer.business_id,name:dealer.business_name}});
+ if(method==="GET"&&path==="/api/dealer/bookings"){const rows=await env.DB.prepare("SELECT id,customer_name,customer_phone,service_requested,details,service_address,preferred_date,status,created_at,updated_at FROM booking_requests WHERE business_id=? ORDER BY created_at DESC LIMIT 200").bind(dealer.business_id).all();return json({bookings:rows.results||[]});}
+ const match=path.match(/^\\/api\\/dealer\\/bookings\\/([^/]+)$/);
+ if(method==="PATCH"&&match){const body=await readBody(request),allowed=["contacted","accepted","rejected","completed"];if(!body||!allowed.includes(body.status))return json({error:"Invalid booking status."},400);const id=decodeURIComponent(match[1]);const result=await env.DB.prepare("UPDATE booking_requests SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND business_id=?").bind(body.status,id,dealer.business_id).run();if(!result.meta?.changes)return json({error:"Inquiry सापडली नाही."},404);await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"dealer_booking_status_changed","booking",id,body.status).run();return json({ok:true,id,status:body.status});}
+ return json({error:"Not found."},404);
 };
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/admin/")) return adminRoute(request, env, url);
+    if (url.pathname.startsWith("/api/dealer/")) return dealerRoute(request, env, url);
     if (url.pathname === "/api/health") {
       if (!env.DB) return json({ ok: false, database: "not_configured" }, 503);
       try {
@@ -151,10 +190,11 @@ export default {
       if (!/^\+?[0-9]{10,13}$/.test(phone)) return json({error:"वैध मोबाइल नंबर भरा."},400);
       const found=await env.DB.prepare("SELECT id FROM businesses WHERE id=? AND active=1 AND verification_status NOT IN ('rejected','closed')").bind(b.business_id).first();
       if (!found) return json({error:"Provider उपलब्ध नाही."},404);
-      const id=crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO booking_requests (id,business_id,customer_name,customer_phone,service_requested,details,service_address,preferred_date) VALUES (?,?,?,?,?,?,?,?)")
-        .bind(id,b.business_id,b.customer_name.trim().slice(0,120),phone,b.service_requested.trim().slice(0,160),String(b.details||"").trim().slice(0,1000),String(b.service_address||"").trim().slice(0,500),String(b.preferred_date||"").slice(0,10)||null).run();
-      return json({ok:true,id},201);
+      const id=crypto.randomUUID(), booking={id,business_id:b.business_id,customer_name:b.customer_name.trim().slice(0,120),customer_phone:phone,service_requested:b.service_requested.trim().slice(0,160),details:String(b.details||"").trim().slice(0,1000),service_address:String(b.service_address||"").trim().slice(0,500),preferred_date:String(b.preferred_date||"").slice(0,10)||null};
+      await env.DB.prepare("INSERT INTO booking_requests (id,business_id,customer_name,customer_phone,service_requested,details,service_address,preferred_date) VALUES (?,?,?,?,?,?,?,?)").bind(id,booking.business_id,booking.customer_name,booking.customer_phone,booking.service_requested,booking.details,booking.service_address,booking.preferred_date).run();
+      const dealer=await env.DB.prepare("SELECT id,name,phone,whatsapp FROM businesses WHERE id=?").bind(b.business_id).first(), notification=await sendDealerWhatsApp(env,dealer,booking);
+      await env.DB.prepare("INSERT INTO booking_notification_logs (id,booking_id,business_id,channel,status,provider_message_id,error_message) VALUES (?,?,?,'whatsapp',?,?,?)").bind(crypto.randomUUID(),id,b.business_id,notification.status,notification.message_id||null,notification.error||null).run();
+      return json({ok:true,id,notification:notification.status},201);
     }
     if (url.pathname === "/api/businesses") {
       if (!env.DB) return json({ error: "Database is not configured." }, 503);
