@@ -52,6 +52,12 @@ try {
   await request("/business/" + encodeURIComponent(business.slug), {}, 200);
   checks.push({ step: "registration approved and profile published", businessId });
 
+  await request("/api/admin/businesses/" + encodeURIComponent(businessId), patch({ verification_status: "owner_verified" }), 409);
+  const stillUnverified = await request("/api/admin/businesses?limit=200", { headers: adminHeaders });
+  const beforeClaimApproval = (stillUnverified.businesses || []).find(x => x.id === businessId);
+  if (!beforeClaimApproval || beforeClaimApproval.verification_status !== "source_listed") throw new Error("Direct owner verification bypass was not blocked");
+  checks.push({ step: "direct owner verification blocked before claim approval" });
+
   const claim = await request("/api/provider-claims", post({
     business_id: businessId,
     claimant_name: "Automated QA Owner",
