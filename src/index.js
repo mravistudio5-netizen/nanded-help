@@ -22,7 +22,7 @@ const adminAuthorized = async (request, env) => {
 
 const sha256 = async value => { const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)); return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join(""); };
 const dealerAuthorized = async (request,env) => {
- const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"").trim(); if(!token||token.length>200)return null;
+ const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"").trim(); if(!token||token.length>200)return null;
  const row=await env.DB.prepare("SELECT dat.id AS access_id,dat.business_id,b.name AS business_name FROM dealer_access_tokens dat JOIN businesses b ON b.id=dat.business_id WHERE dat.token_hash=? AND dat.active=1 AND (dat.expires_at IS NULL OR dat.expires_at>CURRENT_TIMESTAMP) AND b.active=1 AND b.verification_status='owner_verified'").bind(await sha256(token)).first();
  if(row)await env.DB.prepare("UPDATE dealer_access_tokens SET last_used_at=CURRENT_TIMESTAMP WHERE id=?").bind(row.access_id).run(); return row||null;
 };
@@ -129,7 +129,7 @@ const adminRoute = async (request, env, url) => {
     return json({ ok: true, id, status: body.status });
   }
 
-  const dealerAccessMatch=path.match(/^\\/api\\/admin\\/dealers\\/([^/]+)\\/access$/);
+  const dealerAccessMatch=path.match(/^\/api\/admin\/dealers\/([^/]+)\/access$/);
   if(dealerAccessMatch&&method==="POST"){
     const businessId=decodeURIComponent(dealerAccessMatch[1]), business=await env.DB.prepare("SELECT id,name,verification_status,active FROM businesses WHERE id=?").bind(businessId).first();
     if(!business||!business.active||business.verification_status!=="owner_verified")return json({error:"Dealer access फक्त active, owner-verified business साठी देता येईल."},409);
@@ -149,7 +149,7 @@ const dealerRoute=async(request,env,url)=>{
  const path=url.pathname,method=request.method;
  if(method==="GET"&&path==="/api/dealer/me")return json({business:{id:dealer.business_id,name:dealer.business_name}});
  if(method==="GET"&&path==="/api/dealer/bookings"){const rows=await env.DB.prepare("SELECT id,customer_name,customer_phone,service_requested,details,service_address,preferred_date,status,created_at,updated_at FROM booking_requests WHERE business_id=? ORDER BY created_at DESC LIMIT 200").bind(dealer.business_id).all();return json({bookings:rows.results||[]});}
- const match=path.match(/^\\/api\\/dealer\\/bookings\\/([^/]+)$/);
+ const match=path.match(/^\/api\/dealer\/bookings\/([^/]+)$/);
  if(method==="PATCH"&&match){const body=await readBody(request),allowed=["contacted","accepted","rejected","completed"];if(!body||!allowed.includes(body.status))return json({error:"Invalid booking status."},400);const id=decodeURIComponent(match[1]);const result=await env.DB.prepare("UPDATE booking_requests SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND business_id=?").bind(body.status,id,dealer.business_id).run();if(!result.meta?.changes)return json({error:"Inquiry सापडली नाही."},404);await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"dealer_booking_status_changed","booking",id,body.status).run();return json({ok:true,id,status:body.status});}
  return json({error:"Not found."},404);
 };
