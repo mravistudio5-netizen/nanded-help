@@ -82,7 +82,7 @@ const adminRoute = async (request, env, url) => {
     if (body.status === "approved") {
       const businessId = crypto.randomUUID();
       const slug = row.business_name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)+"-"+businessId.slice(0,8);
-      await env.DB.prepare("INSERT INTO businesses (id,name,slug,category_id,subcategory,business_type,description,phone,whatsapp,website,address,locality,taluka_id,source_name,verification_status,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Nanded.Help registration','owner_verified',1)")
+      await env.DB.prepare("INSERT INTO businesses (id,name,slug,category_id,subcategory,business_type,description,phone,whatsapp,website,address,locality,taluka_id,source_name,verification_status,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'Nanded.Help registration','source_listed',1)")
         .bind(businessId,row.business_name,slug,row.category_id,row.service_name||null,row.business_type||"business",row.description||null,row.phone,row.whatsapp||null,row.website||null,row.address,row.locality||null,row.taluka_id||null).run();
       await env.DB.prepare("UPDATE business_registration_requests SET status='approved', reviewed_at=CURRENT_TIMESTAMP, created_business_id=? WHERE id=?").bind(businessId,id).run();
       await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"registration_approved","business",businessId,id).run();
