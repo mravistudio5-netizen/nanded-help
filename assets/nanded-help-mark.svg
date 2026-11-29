@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Nanded.Help mark</title><desc id="desc">Minimal orange location pin containing a connected local network symbol.</desc>
+<defs><linearGradient id="pin" x1="90" y1="40" x2="420" y2="470" gradientUnits="userSpaceOnUse"><stop stop-color="#FFB45A"/><stop offset=".55" stop-color="#F47721"/><stop offset="1" stop-color="#D94D08"/></linearGradient></defs>
+<path d="M256 34c-104 0-188 84-188 188 0 137 188 256 188 256s188-119 188-256C444 118 360 34 256 34Z" fill="url(#pin)"/>
+<circle cx="256" cy="220" r="119" fill="#17181D" opacity=".96"/>
+<g fill="none" stroke="#FFF7EF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+<path d="M196 211 256 168l62 43-62 73-60-73Z"/>
+<path d="M196 211v69l60 42 62-42v-69"/>
+<path d="M256 168v73m0 0-60 39m60-39 62 39"/>
+</g>
+<g fill="#FF9B42" stroke="#17181D" stroke-width="9"><circle cx="196" cy="211" r="21"/><circle cx="256" cy="168" r="21"/><circle cx="318" cy="211" r="21"/><circle cx="256" cy="284" r="21"/><circle cx="196" cy="280" r="16"/><circle cx="318" cy="280" r="16"/></g>
+<path d="M256 470s-28-18-62-48" fill="none" stroke="#17181D" stroke-opacity=".16" stroke-width="10" stroke-linecap="round"/>
+</svg>
