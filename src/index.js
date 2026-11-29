@@ -71,6 +71,7 @@ const adminRoute = async (request, env, url) => {
   if (method === "PATCH" && businessMatch) {
     const body = await readBody(request);
     if (!body || !statuses.includes(body.verification_status)) return json({ error: "Invalid verification status." }, 400);
+    if (body.verification_status === "owner_verified") return json({ error: "Owner Verified status फक्त approved owner claim नंतरच दिला जाऊ शकतो." }, 409);
     const id = decodeURIComponent(businessMatch[1]);
     const active = ["rejected","closed"].includes(body.verification_status) ? 0 : 1;
     const result = await env.DB.prepare("UPDATE businesses SET verification_status=?, active=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(body.verification_status, active, id).run();
@@ -110,12 +111,17 @@ const adminRoute = async (request, env, url) => {
   const claimMatch = path.match(/^\/api\/admin\/claims\/([^/]+)$/);
   if (method === "PATCH" && claimMatch) {
     const body = await readBody(request);
-    if (!body || !claimStatuses.includes(body.status)) return json({ error: "Invalid claim status." }, 400);
+    if (!body || !claimStatuses.includes(body.status) || body.status === "pending") return json({ error: "Invalid claim status." }, 400);
     const id = decodeURIComponent(claimMatch[1]);
-    const result = await env.DB.prepare("UPDATE provider_claims SET status=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=?").bind(body.status,id).run();
-    if (!result.meta?.changes) return json({ error: "Claim not found." }, 404);
+    const claim = await env.DB.prepare("SELECT id,business_id,status FROM provider_claims WHERE id=?").bind(id).first();
+    if (!claim) return json({ error: "Claim not found." }, 404);
+    if (claim.status !== "pending") return json({ error: "This claim has already been reviewed." }, 409);
+    const result = await env.DB.prepare("UPDATE provider_claims SET status=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(body.status,id).run();
+    if (!result.meta?.changes) return json({ error: "This claim has already been reviewed." }, 409);
     if (body.status === "approved") {
-      await env.DB.prepare("UPDATE businesses SET verification_status='owner_verified', updated_at=CURRENT_TIMESTAMP WHERE id=(SELECT business_id FROM provider_claims WHERE id=?)").bind(id).run();
+      const business = await env.DB.prepare("SELECT id,active FROM businesses WHERE id=?").bind(claim.business_id).first();
+      if (!business || !business.active) return json({ error: "Business is unavailable; claim cannot be approved." }, 409);
+      await env.DB.prepare("UPDATE businesses SET verification_status='owner_verified', updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(claim.business_id).run();
     }
     await env.DB.prepare("INSERT INTO admin_audit_log (id,action,entity_type,entity_id,note) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),"claim_reviewed","provider_claim",id,body.status).run();
     return json({ ok: true, id, status: body.status });
