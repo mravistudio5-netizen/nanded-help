@@ -5,7 +5,7 @@ const browser = await chromium.launch({ headless: true });
 const failures = [];
 const results = [];
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
-page.on("pageerror", error => failures.push("Browser JS error: " + error.message));
+page.on("pageerror", error => failures.push("Browser JS error at " + page.url() + ": " + error.stack));
 
 async function visit(path, titlePart, requiredSelector) {
   const response = await page.goto(base + path, { waitUntil: "domcontentloaded" });
