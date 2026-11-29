@@ -233,6 +233,29 @@ const dealerRoute=async(request,env,url)=>{
 };
 
 export default {
+  async scheduled(controller, env, ctx) {
+    if (!env.DB) {
+      console.error("Retention cleanup skipped: D1 database unavailable.");
+      return;
+    }
+    ctx.waitUntil((async () => {
+      const statements = [
+        env.DB.prepare("DELETE FROM booking_requests WHERE status IN ('completed','rejected') AND updated_at < datetime('now','-12 months')"),
+        env.DB.prepare("DELETE FROM business_registration_requests WHERE status IN ('approved','rejected') AND reviewed_at IS NOT NULL AND reviewed_at < datetime('now','-12 months')"),
+        env.DB.prepare("DELETE FROM provider_claims WHERE status IN ('approved','rejected') AND reviewed_at IS NOT NULL AND reviewed_at < datetime('now','-12 months')"),
+        env.DB.prepare("DELETE FROM dealer_access_tokens WHERE (expires_at IS NOT NULL AND expires_at < datetime('now','-90 days')) OR (revoked_at IS NOT NULL AND revoked_at < datetime('now','-90 days'))"),
+        env.DB.prepare("DELETE FROM api_rate_limits WHERE window_start < unixepoch('now','-30 days')"),
+        env.DB.prepare("DELETE FROM admin_audit_log WHERE created_at < datetime('now','-12 months')")
+      ];
+      try {
+        const results = await env.DB.batch(statements);
+        const deleted = results.reduce((sum, result) => sum + (result.meta?.changes || 0), 0);
+        console.log("Retention cleanup completed.", { deleted });
+      } catch (error) {
+        console.error("Retention cleanup failed.", error);
+      }
+    })());
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/dealer" || url.pathname === "/dealer/") return env.ASSETS.fetch(new Request(new URL("/dealer.html",url),{headers:request.headers}));
