@@ -36,11 +36,73 @@ html,body{background:#fff!important;color:#111!important}
 #emergency .emergency-sources a{color:#b84908!important}
 footer,.footer{background:#fff!important;color:#555!important}
 footer b,footer a{color:#e96812!important}
+</style><style id="simple-visitor-experience">
+/* One obvious path for visitors: search -> category -> contact */
+#main-content{display:flex;flex-direction:column}
+#categories{order:1}
+#listings{order:2}
+#how{order:3}
+#emergency{order:4}
+.header{height:68px!important}
+.header .nav{gap:22px!important}
+.header .nav a{font-size:13px!important;color:#222!important}
+#listBusiness{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.hero{padding-top:48px!important;padding-bottom:42px!important}
+.hero h1{font-size:clamp(32px,4.4vw,49px)!important;margin:12px 0!important}
+.hero p{font-size:14px!important;max-width:590px!important}
+.hero-actions{margin:14px 0 4px!important}
+.searchbox{margin-top:18px!important;max-width:680px!important;padding:7px!important;border-radius:13px!important;box-shadow:0 10px 30px #0002!important}
+.searchbox input{font-size:14px!important;padding:14px!important}
+.searchbox select{display:none!important}
+.searchbox button{min-width:100px!important;font-size:13px!important}
+.hero-links{display:none!important}
+#categories{padding-top:36px!important;padding-bottom:36px!important}
+#categories .section-head{margin-bottom:16px!important}
+#categories .section-head h2{font-size:clamp(21px,3vw,27px)!important}
+#categories .section-head p{font-size:13px!important;color:#555!important}
+#cats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+#cats .cat{min-height:88px!important;padding:13px!important;border-radius:13px!important}
+#cats .cat b{font-size:12px!important;color:#171717!important}
+#cats .cat small{font-size:10px!important;color:#666!important}
+#cats .cat.active b,#cats .cat.active small{color:#fff!important}
+#toggleCategories{background:#fff!important;color:#a8440b!important;border:1px solid #e96812!important}
+#listings .section{padding-top:34px!important}
+#listings .section-head p{font-size:12px!important;color:#555!important}
+#listings .filters{display:flex!important;gap:8px!important;margin:14px 0!important}
+#listings #filterQ,#listings #filterCat{display:none!important}
+#listings #filterTaluka{width:auto!important;max-width:190px!important}
+#listings .business{border-radius:14px!important;padding:17px!important}
+#listings .business h3{font-size:15px!important;color:#171717!important}
+#listings .business .sub,#listings .business .address,#listings .business .meta{font-size:11px!important;color:#4d4d4d!important}
+#listings .business-actions{flex-wrap:wrap!important}
+#listings .business-actions a{font-size:11px!important;padding:9px 12px!important}
+#how{background:#fff!important}
+#how .steps{gap:12px!important}
+#how .step{border-radius:13px!important}
+#emergency{margin-top:0!important}
+@media(max-width:760px){
+ .header{padding:0 4%!important;height:62px!important}
+ .header .nav{gap:10px!important}
+ .header .nav a{font-size:11px!important}
+ #listBusiness{font-size:11px!important;padding:9px 10px!important}
+ .hero{padding:36px 5% 30px!important}
+ .hero-layout{display:block!important}
+ .hero-art{display:none!important}
+ .hero h1{font-size:34px!important}
+ .hero p{font-size:13px!important}
+ .searchbox{display:flex!important;gap:6px!important}
+ .searchbox input{min-width:0!important;width:100%!important}
+ .searchbox button{min-width:76px!important;padding:10px!important}
+ #cats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #categories .section-head{display:block!important}
+ #listings .filters{display:block!important}
+ #listings #filterTaluka{display:block!important;width:100%!important;max-width:none!important}
+}
 </style></head><body>
 <a class="skip-link" href="#main-content">Skip to content</a>
 <div class="topnote">NANDED DISTRICT <b>· LOCAL BUSINESSES & SERVICES</b></div>
-<header class="header"><a class="brand" href="./" aria-label="Nanded.Help"><img class="brand-emblem" src="./assets/nanded-help-header-clean.png" alt="Nanded.Help"></a><nav class="nav"><a href="./book.html">Book Service</a><a href="#categories">Find Help</a><a href="#listings">Business Directory</a><a href="#how">How it works</a><a href="#emergency">Emergency</a></nav><button class="btn btn-dark" id="listBusiness">List your business</button></header>
-<section class="hero"><div class="hero-layout"><div class="hero-inner"><div class="eyebrow">YOUR DISTRICT. YOUR LOCAL NETWORK.</div><h1>नांदेडमध्ये तुम्हाला<br><span>काय हवंय?</span></h1><p>घरगुती सेवा, दुकान, हॉस्पिटल, हॉटेल, डीलर किंवा कोणताही व्यवसाय — Nanded जिल्ह्यात योग्य पर्याय शोधा आणि थेट संपर्क करा.</p><div class="hero-actions"><a class="btn btn-orange" href="./book.html">Book Service</a><a class="btn btn-outline" href="#categories">Find Help</a></div><div class="searchbox"><input id="q" aria-label="Search local businesses and services" placeholder="उदा. AC repair, mobile shop, dentist, hotel..."><select id="taluka" aria-label="Select taluka"><option value="">संपूर्ण Nanded जिल्हा</option><option value="Nanded">Nanded</option><option value="Ardhapur">Ardhapur</option><option value="Bhokar">Bhokar</option><option value="Biloli">Biloli</option><option value="Deglur">Deglur</option><option value="Dharmabad">Dharmabad</option><option value="Hadgaon">Hadgaon</option><option value="Himayatnagar">Himayatnagar</option><option value="Kandhar">Kandhar</option><option value="Kinwat">Kinwat</option><option value="Loha">Loha</option><option value="Mahur">Mahur</option><option value="Mudkhed">Mudkhed</option><option value="Mukhed">Mukhed</option><option value="Naigaon">Naigaon</option><option value="Umri">Umri</option></select><button class="btn btn-orange" id="search" aria-label="Search">Search</button></div><div class="hero-links"><a href="#categories">Browse categories</a><span>·</span><a href="#listings">Explore local businesses</a></div></div><div class="hero-art"><img src="./assets/nanded-help-hero-optimized.gif" alt="Nanded.Help animated Nanded district logo" width="360" height="360" fetchpriority="high"></div></div></section>
+<header class="header"><a class="brand" href="./" aria-label="Nanded.Help"><img class="brand-emblem" src="./assets/nanded-help-header-clean.png" alt="Nanded.Help"></a><nav class="nav"><a href="#categories">सेवा शोधा</a><a href="#listings">व्यवसाय</a><a href="#emergency">Emergency</a></nav><a class="btn btn-orange" id="listBusiness" href="./register.html">व्यवसाय नोंदवा</a></header>
+<section class="hero"><div class="hero-layout"><div class="hero-inner"><div class="eyebrow">YOUR DISTRICT. YOUR LOCAL NETWORK.</div><h1>नांदेडमध्ये तुम्हाला<br><span>काय हवंय?</span></h1><p>घरगुती सेवा, दुकान, हॉस्पिटल, हॉटेल, डीलर किंवा कोणताही व्यवसाय — Nanded जिल्ह्यात योग्य पर्याय शोधा आणि थेट संपर्क करा.</p><div class="hero-actions"><a class="btn btn-orange" href="#categories">सेवा शोधा</a></div><div class="searchbox"><input id="q" aria-label="Search local businesses and services" placeholder="काय शोधत आहात? उदा. डॉक्टर, AC Repair, Hotel..."><select id="taluka" aria-label="Select taluka"><option value="">संपूर्ण Nanded जिल्हा</option><option value="Nanded">Nanded</option><option value="Ardhapur">Ardhapur</option><option value="Bhokar">Bhokar</option><option value="Biloli">Biloli</option><option value="Deglur">Deglur</option><option value="Dharmabad">Dharmabad</option><option value="Hadgaon">Hadgaon</option><option value="Himayatnagar">Himayatnagar</option><option value="Kandhar">Kandhar</option><option value="Kinwat">Kinwat</option><option value="Loha">Loha</option><option value="Mahur">Mahur</option><option value="Mudkhed">Mudkhed</option><option value="Mukhed">Mukhed</option><option value="Naigaon">Naigaon</option><option value="Umri">Umri</option></select><button class="btn btn-orange" id="search" aria-label="Search">शोधा</button></div><div class="hero-links"><a href="#categories">Browse categories</a><span>·</span><a href="#listings">Explore local businesses</a></div></div><div class="hero-art"><img src="./assets/nanded-help-hero-optimized.gif" alt="Nanded.Help animated Nanded district logo" width="360" height="360" fetchpriority="high"></div></div></section>
 <main id="main-content"><section class="emergency" id="emergency"><div class="wrap section"><div class="section-head"><div><div class="eyebrow">NANDED DISTRICT · QUICK HELP</div><h2>Emergency Contacts</h2><p>तातडीच्या मदतीसाठी अधिकृत हेल्पलाइनवर थेट कॉल करा.</p></div><span class="section-kicker">24 × 7 · IMPORTANT NUMBERS</span></div><div class="emergency-grid">
 <article class="emergency-card urgent"><span class="e-icon"></span><b>National Emergency</b><small>Police · Fire · Ambulance — सर्वसाधारण आपत्कालीन मदत</small><a href="tel:112">112</a></article>
 <article class="emergency-card"><span class="e-icon"></span><b>Ambulance</b><small>रुग्णवाहिका / वैद्यकीय आपत्काल</small><a href="tel:108">108</a></article>
@@ -52,9 +114,9 @@ footer b,footer a{color:#e96812!important}
 <article class="emergency-card"><span class="e-icon"></span><b>Women Helpline</b><small>महिलांसाठी मदत</small><a href="tel:1091">1091</a></article>
 <article class="emergency-card"><span class="e-icon">⌁</span><b>Cyber Crime Helpline</b><small>Online fraud / cyber financial crime</small><a href="tel:1930">1930</a></article>
 <article class="emergency-card"><span class="e-icon"></span><b>Rescue & Relief</b><small>आपत्ती निवारण / बचाव मदत</small><a href="tel:1070">1070</a></article>
-</div><p class="emergency-note">टीप: गंभीर किंवा जीवितास धोका असलेल्या प्रसंगी 112 वर कॉल करा. हे Nanded Range Police आणि Nanded District Government च्या प्रकाशित directory मधील संपर्क आहेत. नंबर बदलू शकतात; वापरण्यापूर्वी अधिकृत स्रोत तपासा.</p><div class="emergency-sources"><a href="https://nandedrange.mahapolice.gov.in/" target="_blank" rel="noopener">Nanded Range Police</a><a href="https://nanded.gov.in/en/helpline/" target="_blank" rel="noopener">Nanded District Government Helpline</a><a href="https://www.india.gov.in/directory/helpline" target="_blank" rel="noopener">National Helplines</a></div></div></section><section class="section wrap" id="categories"><div class="section-head"><div><div class="eyebrow">EXPLORE BY NEED</div><h2>तुम्हाला कोणती सेवा किंवा दुकान हवे आहे?</h2><p>एक category निवडा. त्या category मधील उपलब्ध businesses खाली दिसतील.</p></div><span class="section-kicker">01 / CATEGORIES</span></div><div class="cats" id="cats"></div></section>
+</div><p class="emergency-note">टीप: गंभीर किंवा जीवितास धोका असलेल्या प्रसंगी 112 वर कॉल करा. हे Nanded Range Police आणि Nanded District Government च्या प्रकाशित directory मधील संपर्क आहेत. नंबर बदलू शकतात; वापरण्यापूर्वी अधिकृत स्रोत तपासा.</p><div class="emergency-sources"><a href="https://nandedrange.mahapolice.gov.in/" target="_blank" rel="noopener">Nanded Range Police</a><a href="https://nanded.gov.in/en/helpline/" target="_blank" rel="noopener">Nanded District Government Helpline</a><a href="https://www.india.gov.in/directory/helpline" target="_blank" rel="noopener">National Helplines</a></div></div></section><section class="section wrap" id="categories"><div class="section-head"><div><div class="eyebrow">EXPLORE BY NEED</div><h2>तुम्हाला कोणती सेवा किंवा दुकान हवे आहे?</h2><p>एक category निवडा. त्या category मधील उपलब्ध businesses खाली दिसतील.</p></div><span class="section-kicker">01 / CATEGORIES</span></div><div class="cats" id="cats"></div><button class="btn btn-outline" id="toggleCategories" type="button" hidden style="margin-top:16px">सर्व Categories पाहा</button></section>
 <section class="results" id="listings"><div class="wrap section"><div class="section-head"><div><div class="eyebrow">LOCAL BUSINESS DISCOVERY</div><h2 id="resultTitle">Nanded मधील उपलब्ध businesses</h2><p>Business details सार्वजनिक online listings वरून संकलित. माहिती बदललेली असू शकते; संपर्क करण्यापूर्वी तपासा.</p></div><span class="section-kicker">02 / DIRECTORY</span></div><div class="filters"><input id="filterQ" aria-label="Filter businesses by name, service or area" placeholder="Business name, service किंवा area शोधा..."><select id="filterCat" aria-label="Filter by category"><option value="">सर्व categories</option></select><select id="filterTaluka" aria-label="Filter by taluka"><option value="">सर्व locations</option><option value="Nanded">Nanded</option><option value="Ardhapur">Ardhapur</option><option value="Bhokar">Bhokar</option><option value="Biloli">Biloli</option><option value="Deglur">Deglur</option><option value="Dharmabad">Dharmabad</option><option value="Hadgaon">Hadgaon</option><option value="Himayatnagar">Himayatnagar</option><option value="Kandhar">Kandhar</option><option value="Kinwat">Kinwat</option><option value="Loha">Loha</option><option value="Mahur">Mahur</option><option value="Mudkhed">Mudkhed</option><option value="Mukhed">Mukhed</option><option value="Naigaon">Naigaon</option><option value="Umri">Umri</option></select></div><div class="count" id="count"></div><div class="cards" id="cards"></div><div style="display:flex;justify-content:center;margin-top:22px"><button class="btn btn-dark" id="loadMore" type="button" hidden>Load More</button></div><div class="empty" id="empty" hidden>या category/location मध्ये सध्या listing उपलब्ध नाही. दुसरा search करून पहा.</div></div></section>
-<section class="how" id="how"><div class="wrap section"><div class="eyebrow">SIMPLE TO USE</div><h2 style="font-size:25px;margin:8px 0">शोधा. तुलना करा. संपर्क करा.</h2><div class="steps"><div class="step"><strong>01</strong><b>Service निवडा</b><p>तुमची गरज किंवा business category निवडा.</p></div><div class="step"><strong>02</strong><b>Providers पाहा</b><p>उपलब्ध businesses, location आणि public contact details तपासा.</p></div><div class="step"><strong>03</strong><b>थेट संपर्क करा</b><p>Call किंवा business source उघडून details confirm करा.</p></div></div><div class="cta" id="join"><div><div class="eyebrow">FOR LOCAL BUSINESS OWNERS</div><h2>तुमचा व्यवसाय Nanded Help वर दाखवा.</h2><p>तुमची listing claim करा आणि योग्य business details update करण्यासाठी विनंती करा.</p></div><a class="btn btn-dark" href="./book.html" style="display:inline-block;text-decoration:none;margin-right:8px">Book a Service</a><button class="btn btn-orange" id="claim">Claim Your Business</button></div></div></section></main>
+<section class="how" id="how"><div class="wrap section"><div class="eyebrow">SIMPLE TO USE</div><h2 style="font-size:25px;margin:8px 0">शोधा. तुलना करा. संपर्क करा.</h2><div class="steps"><div class="step"><strong>01</strong><b>Service निवडा</b><p>तुमची गरज किंवा business category निवडा.</p></div><div class="step"><strong>02</strong><b>Providers पाहा</b><p>उपलब्ध businesses, location आणि public contact details तपासा.</p></div><div class="step"><strong>03</strong><b>थेट संपर्क करा</b><p>Call किंवा business source उघडून details confirm करा.</p></div></div><div class="cta" id="join"><div><div class="eyebrow">FOR LOCAL BUSINESS OWNERS</div><h2>तुमचा व्यवसाय Nanded Help वर दाखवा.</h2><p>तुमची listing claim करा आणि योग्य business details update करण्यासाठी विनंती करा.</p></div><a class="btn btn-orange" href="./register.html" style="display:inline-block;text-decoration:none">व्यवसाय नोंदवा</a></div></div></section></main>
 <footer class="footer"><b>NANDED HELP</b><span>Public directory preview · Listings are not owner-verified unless explicitly stated.</span><span>© 2026 Nanded Help</span><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms &amp; Conditions</a></footer><div class="toast" id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -66,10 +128,14 @@ const labels={source_listed:"Source Listed",official_directory_listed:"Official 
 function whatsappUrl(number,businessName){let n=String(number||"").replace(/\\D/g,"");if(n.length===10)n="91"+n;if(n.length===11&&n.startsWith("0"))n="91"+n.slice(1);if(n.length<11||n.length>15)return "";const message="नमस्कार, मला Nanded.Help वर "+businessName+" यांची माहिती मिळाली. मला तुमच्या सेवा/व्यवसायाबद्दल अधिक माहिती हवी आहे.";return "https://wa.me/"+n+"?text="+encodeURIComponent(message)}
 function mapApi(x){return {id:x.id,slug:x.slug||"",name:x.name,category:x.category||"Other Businesses",service:x.subcategory||x.description||x.category||"Local business",area:[x.locality,x.taluka].filter(Boolean).join(", "),address:x.address||"",phone:x.phone||"",whatsapp:x.whatsapp||"",rating:null,reviews:null,source:x.source_name||"Nanded.Help",sourceUrl:x.source_url||x.google_maps_url||"",status:labels[x.verification_status]||"Source Listed"}}
 function mapFallback(x){return {id:x.id,slug:x.slug||"",name:x.name,category:x.category||"Other Businesses",service:x.category||"Local business",area:x.locality||"",address:x.address||"",phone:x.phone||"",whatsapp:x.whatsapp||"",rating:x.rating,reviews:x.reviews,source:x.source||"Public source",sourceUrl:x.sourceUrl||"",status:x.status||"Source Listed"}}
+let categoriesExpanded=false;
 function renderCategories(){
  const names=(availableCategories.length?availableCategories:Object.keys(categoryIcons)).slice().sort((a,b)=>a.localeCompare(b));
- $("#cats").innerHTML='<button class="cat '+(activeCategory==="All"?"active":"")+'" data-cat="All"><span class="cat-icon">▦</span><b>सर्व व्यवसाय</b><small>Explore listings</small></button>'+names.map(c=>'<button class="cat '+(c===activeCategory?"active":"")+'" data-cat="'+escapeHtml(c)+'"><span class="cat-icon">'+(categoryIcons[c]||"▦")+'</span><b>'+escapeHtml(c)+'</b><small>Explore listings</small></button>').join("");
+ const visible=categoriesExpanded?names:names.slice(0,8);
+ if(activeCategory!=="All"&&!visible.includes(activeCategory))visible.push(activeCategory);
+ $("#cats").innerHTML='<button class="cat '+(activeCategory==="All"?"active":"")+'" data-cat="All"><span class="cat-icon">▦</span><b>सर्व व्यवसाय</b><small>सर्व पर्याय</small></button>'+visible.map(c=>'<button class="cat '+(c===activeCategory?"active":"")+'" data-cat="'+escapeHtml(c)+'"><span class="cat-icon">'+(categoryIcons[c]||"▦")+'</span><b>'+escapeHtml(c)+'</b><small>व्यवसाय पाहा</small></button>').join("");
  $("#filterCat").innerHTML='<option value="">सर्व categories</option>'+names.map(c=>'<option value="'+escapeHtml(c)+'">'+escapeHtml(c)+'</option>').join("");
+ const toggle=$("#toggleCategories");if(toggle){toggle.hidden=names.length<=8;toggle.textContent=categoriesExpanded?"कमी Categories दाखवा":"सर्व Categories पाहा ("+names.length+")";}
 }
 function render(){
  const rows=businesses;
@@ -110,12 +176,13 @@ async function loadBusinesses(reset=true){
  }
 }
 function scheduleSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadBusinesses(true),300)}
+$("#toggleCategories").addEventListener("click",()=>{categoriesExpanded=!categoriesExpanded;renderCategories()});
 $("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;activeCategory=b.dataset.cat;$("#filterCat").value="";renderCategories();loadBusinesses(true);$("#listings").scrollIntoView({behavior:"smooth"})});
 ["#q","#filterQ","#filterCat","#filterTaluka","#taluka"].forEach(s=>$(s).addEventListener("input",scheduleSearch));
 $("#search").onclick=()=>{loadBusinesses(true);$("#listings").scrollIntoView({behavior:"smooth"})};
 const loadMoreButton=$("#loadMore");if(loadMoreButton)loadMoreButton.addEventListener("click",()=>loadBusinesses(false));
 document.addEventListener("click",e=>{const s=e.target.closest("[data-source]");if(s){$("#toast").textContent="Source: "+s.dataset.source;$("#toast").classList.add("show");setTimeout(()=>$("#toast").classList.remove("show"),3000)}});
-function claim(){location.href="./claim.html"}const listBusiness=$("#listBusiness");if(listBusiness)listBusiness.onclick=claim;const claimButton=$("#claim");if(claimButton)claimButton.onclick=claim;
+function claim(){location.href="./register.html"}const listBusiness=$("#listBusiness");
 renderCategories();loadBusinesses(true);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script><script src="./ui.js" defer></script></body></html>
