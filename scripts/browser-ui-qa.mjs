@@ -28,6 +28,10 @@ async function visit(path, titlePart, requiredSelector) {
 
 try {
   await visit("/", "Nanded.Help", "#q");
+  const simpleNavCount = await page.locator(".header .nav a").count();
+  if (simpleNavCount > 3) throw new Error("Homepage navigation is not simplified: " + simpleNavCount + " links");
+  if (!(await page.locator("#toggleCategories").count())) throw new Error("Homepage category expand control missing");
+  if (await page.locator("#toggleCategories").isVisible()) await page.locator("#toggleCategories").click();
   const homepagePagination = await page.evaluate(async () => {
     const first = await (await fetch("/api/businesses?limit=1&offset=0")).json();
     return { total: first.total, categoryCount: first.categories?.length, renderedCategoryCount: document.querySelectorAll("#filterCat option").length, categoryCards: document.querySelectorAll("#cats [data-cat]").length, loadMoreExists: !!document.querySelector("#loadMore") };
